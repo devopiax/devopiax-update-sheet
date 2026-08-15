@@ -1,0 +1,516 @@
+/**
+ * Devopiax Update Sheet — admin styles.
+ *
+ * Deliberately scoped under .devopiax-sync-wrap / .devopiax-widget so nothing
+ * leaks into core or other plugins' screens.
+ */
+
+.devopiax-sync-wrap {
+	--dx-bg: #08090c;
+	--dx-surface: #12141a;
+	--dx-border: #27272a;
+	--dx-muted: #a1a1aa;
+	--dx-accent: #ffffff;
+	--dx-ok: #16a34a;
+	--dx-warn: #d97706;
+	--dx-err: #dc2626;
+	max-width: 1180px;
+}
+
+/* --------------------------------------------------------------------------
+ * Branded header
+ * -------------------------------------------------------------------------- */
+
+.devopiax-header {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 16px;
+	align-items: center;
+	justify-content: space-between;
+	margin: 16px 0 0;
+	padding: 20px 24px;
+	border-radius: 10px 10px 0 0;
+	background: linear-gradient( 135deg, var( --dx-bg ) 0%, #16181f 100% );
+	border: 1px solid var( --dx-border );
+	border-bottom: none;
+	color: #fafafa;
+}
+
+.devopiax-header__brand {
+	display: flex;
+	align-items: center;
+	gap: 14px;
+}
+
+.devopiax-mark {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	width: 44px;
+	height: 44px;
+	border-radius: 10px;
+	border: 1px solid #3f3f46;
+	background: #1c1e26;
+	font: 700 15px/1 ui-monospace, SFMono-Regular, "JetBrains Mono", Menlo, monospace;
+	letter-spacing: 0.5px;
+	color: #fff;
+}
+
+.devopiax-header__title {
+	margin: 0;
+	padding: 0;
+	font-size: 20px;
+	font-weight: 650;
+	line-height: 1.2;
+	color: #fff;
+}
+
+.devopiax-version {
+	display: inline-block;
+	margin-left: 8px;
+	padding: 2px 8px;
+	border-radius: 999px;
+	border: 1px solid #3f3f46;
+	font: 500 11px/1.6 ui-monospace, SFMono-Regular, Menlo, monospace;
+	color: var( --dx-muted );
+	vertical-align: middle;
+}
+
+.devopiax-header__tagline {
+	margin: 4px 0 0;
+	font-size: 13px;
+	color: var( --dx-muted );
+}
+
+.devopiax-header__links {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 6px;
+}
+
+.devopiax-header__links a {
+	display: inline-flex;
+	align-items: center;
+	gap: 5px;
+	padding: 6px 12px;
+	border-radius: 6px;
+	border: 1px solid #3f3f46;
+	background: rgba( 255, 255, 255, 0.03 );
+	color: #e4e4e7;
+	font-size: 12px;
+	font-weight: 500;
+	text-decoration: none;
+	transition: background 0.15s ease, border-color 0.15s ease;
+}
+
+.devopiax-header__links a:hover,
+.devopiax-header__links a:focus {
+	background: rgba( 255, 255, 255, 0.09 );
+	border-color: #71717a;
+	color: #fff;
+	box-shadow: none;
+}
+
+.devopiax-header__links .dashicons {
+	font-size: 15px;
+	width: 15px;
+	height: 15px;
+}
+
+.devopiax-header__sponsor {
+	border-color: #7f1d1d !important;
+	background: rgba( 220, 38, 38, 0.14 ) !important;
+	color: #fca5a5 !important;
+}
+
+/* --------------------------------------------------------------------------
+ * Tabs & panel
+ * -------------------------------------------------------------------------- */
+
+.devopiax-sync-wrap .devopiax-tabs {
+	margin: 0;
+	padding: 8px 16px 0;
+	border: 1px solid var( --dx-border );
+	border-top: none;
+	border-bottom: 1px solid #dcdcde;
+	background: #101218;
+}
+
+.devopiax-sync-wrap .devopiax-tabs .nav-tab {
+	border-color: transparent;
+	background: transparent;
+	color: var( --dx-muted );
+	font-weight: 500;
+}
+
+.devopiax-sync-wrap .devopiax-tabs .nav-tab:hover {
+	color: #fff;
+}
+
+.devopiax-sync-wrap .devopiax-tabs .nav-tab-active,
+.devopiax-sync-wrap .devopiax-tabs .nav-tab-active:hover {
+	background: #fff;
+	border-color: var( --dx-border );
+	border-bottom-color: #fff;
+	color: #101218;
+}
+
+.devopiax-panel {
+	padding: 8px 24px 24px;
+	background: #fff;
+	border: 1px solid #dcdcde;
+	border-top: none;
+	border-radius: 0 0 10px 10px;
+}
+
+.devopiax-section-title {
+	margin: 28px 0 0;
+	padding-bottom: 8px;
+	border-bottom: 1px solid #f0f0f1;
+	font-size: 14px;
+	font-weight: 600;
+	text-transform: uppercase;
+	letter-spacing: 0.06em;
+	color: #50575e;
+}
+
+.devopiax-mb {
+	margin-bottom: 4px;
+}
+
+.devopiax-inline {
+	display: inline-block;
+	margin-right: 18px;
+}
+
+.devopiax-check {
+	display: block;
+	margin-bottom: 6px;
+}
+
+.devopiax-map-table td {
+	padding-top: 6px;
+	padding-bottom: 6px;
+}
+
+.devopiax-endpoint {
+	display: inline-block;
+	padding: 6px 10px;
+	background: #f6f7f7;
+	border: 1px solid #dcdcde;
+	border-radius: 4px;
+	word-break: break-all;
+}
+
+.devopiax-code-block {
+	max-width: 720px;
+	margin: 10px 0 0;
+	padding: 12px 14px;
+	overflow-x: auto;
+	background: var( --dx-bg );
+	border-radius: 6px;
+	color: #d4d4d8;
+	font-size: 12px;
+	line-height: 1.6;
+}
+
+.devopiax-code-block code {
+	background: none;
+	color: inherit;
+	padding: 0;
+}
+
+/* --------------------------------------------------------------------------
+ * Cards
+ * -------------------------------------------------------------------------- */
+
+.devopiax-cards {
+	display: grid;
+	grid-template-columns: repeat( auto-fit, minmax( 320px, 1fr ) );
+	gap: 18px;
+	margin-top: 20px;
+}
+
+.devopiax-card {
+	padding: 18px 20px;
+	background: #fff;
+	border: 1px solid #dcdcde;
+	border-radius: 8px;
+	box-shadow: 0 1px 2px rgba( 0, 0, 0, 0.04 );
+}
+
+.devopiax-card h2,
+.devopiax-card h3 {
+	margin: 0 0 8px;
+	font-size: 15px;
+	font-weight: 600;
+}
+
+.devopiax-actions-row {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 14px;
+	margin: 16px 0 0;
+}
+
+.devopiax-stats th {
+	width: 38%;
+	font-weight: 600;
+}
+
+.devopiax-badge {
+	display: inline-block;
+	padding: 2px 8px;
+	border-radius: 999px;
+	background: #f0f0f1;
+	border: 1px solid #dcdcde;
+	font-size: 11px;
+	font-weight: 600;
+	text-transform: uppercase;
+	letter-spacing: 0.04em;
+	color: #50575e;
+}
+
+.devopiax-badge--ok {
+	background: #edfaef;
+	border-color: #a7e0b3;
+	color: #14682a;
+}
+
+.devopiax-badge--warn {
+	background: #fcf3e6;
+	border-color: #e6c088;
+	color: #8a5300;
+}
+
+.devopiax-run-result {
+	margin-top: 14px;
+	font-size: 13px;
+}
+
+.devopiax-run-result .notice {
+	margin: 0;
+}
+
+.devopiax-run-result__table {
+	margin-top: 10px;
+	width: 100%;
+	border-collapse: collapse;
+}
+
+.devopiax-run-result__table th,
+.devopiax-run-result__table td {
+	padding: 6px 10px;
+	border: 1px solid #dcdcde;
+	text-align: left;
+	font-size: 12px;
+}
+
+.devopiax-run-result__table th {
+	background: #f6f7f7;
+	font-weight: 600;
+}
+
+.devopiax-spinner {
+	display: inline-block;
+	width: 14px;
+	height: 14px;
+	margin-right: 8px;
+	border: 2px solid rgba( 0, 0, 0, 0.15 );
+	border-top-color: #2271b1;
+	border-radius: 50%;
+	vertical-align: -2px;
+	animation: devopiax-spin 0.7s linear infinite;
+}
+
+@keyframes devopiax-spin {
+	to {
+		transform: rotate( 360deg );
+	}
+}
+
+/* --------------------------------------------------------------------------
+ * Log viewer
+ * -------------------------------------------------------------------------- */
+
+.devopiax-log-toolbar {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 12px;
+	align-items: center;
+	justify-content: space-between;
+	margin: 20px 0 10px;
+}
+
+.devopiax-log-meta {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 8px;
+}
+
+.devopiax-log-meta code {
+	word-break: break-all;
+}
+
+textarea.devopiax-log {
+	width: 100%;
+	padding: 14px 16px;
+	background: var( --dx-bg );
+	border: 1px solid var( --dx-border );
+	border-radius: 8px;
+	color: #d4d4d8;
+	font-family: ui-monospace, SFMono-Regular, "JetBrains Mono", Menlo, Consolas, monospace;
+	font-size: 12px;
+	line-height: 1.6;
+	white-space: pre;
+	resize: vertical;
+}
+
+textarea.devopiax-log:focus {
+	border-color: #52525b;
+	box-shadow: none;
+	outline: 2px solid transparent;
+}
+
+/* --------------------------------------------------------------------------
+ * Support / donation
+ * -------------------------------------------------------------------------- */
+
+.devopiax-support__hero {
+	margin-top: 20px;
+	padding: 26px 28px;
+	border-radius: 10px;
+	background: linear-gradient( 135deg, #12141a 0%, #1f2230 100% );
+	color: #e4e4e7;
+}
+
+.devopiax-support__hero h2 {
+	margin: 0 0 10px;
+	color: #fff;
+	font-size: 20px;
+}
+
+.devopiax-support__hero p {
+	max-width: 760px;
+	font-size: 14px;
+	line-height: 1.7;
+	color: #c4c4cc;
+}
+
+.devopiax-support__buttons {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 10px;
+	margin-top: 18px !important;
+}
+
+.devopiax-support__buttons .button .dashicons {
+	margin: 4px 4px 0 -4px;
+}
+
+/* --------------------------------------------------------------------------
+ * Footer
+ * -------------------------------------------------------------------------- */
+
+.devopiax-footer {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 10px;
+	justify-content: space-between;
+	margin: 14px 2px 30px;
+	font-size: 12px;
+	color: #787c82;
+}
+
+/* --------------------------------------------------------------------------
+ * Dashboard widget
+ * -------------------------------------------------------------------------- */
+
+.devopiax-widget__grid {
+	display: grid;
+	grid-template-columns: repeat( 4, 1fr );
+	gap: 10px;
+	margin: 4px 0 12px;
+	padding: 0;
+	list-style: none;
+}
+
+.devopiax-widget__grid li {
+	margin: 0;
+	padding: 10px 6px;
+	text-align: center;
+	background: #f6f7f7;
+	border: 1px solid #dcdcde;
+	border-radius: 6px;
+}
+
+.devopiax-widget__value {
+	display: block;
+	font-size: 20px;
+	font-weight: 600;
+	line-height: 1.2;
+	color: #1d2327;
+}
+
+.devopiax-widget__value.is-error {
+	color: #d63638;
+}
+
+.devopiax-widget__label {
+	display: block;
+	margin-top: 2px;
+	font-size: 11px;
+	text-transform: uppercase;
+	letter-spacing: 0.04em;
+	color: #646970;
+}
+
+.devopiax-widget__meta,
+.devopiax-widget__empty {
+	margin: 6px 0;
+	color: #646970;
+	font-size: 13px;
+}
+
+.devopiax-widget__status--running {
+	display: flex;
+	align-items: center;
+	gap: 6px;
+	padding: 8px 10px;
+	background: #fcf3e6;
+	border-left: 3px solid #d97706;
+	border-radius: 3px;
+	font-size: 13px;
+}
+
+.devopiax-widget__status--running .dashicons {
+	animation: devopiax-spin 1.6s linear infinite;
+}
+
+.devopiax-widget__error {
+	padding: 8px 10px;
+	background: #fcf0f1;
+	border-left: 3px solid #d63638;
+	border-radius: 3px;
+	font-size: 12px;
+	color: #8a1f22;
+}
+
+.devopiax-widget__actions {
+	display: flex;
+	gap: 8px;
+	margin-bottom: 0;
+}
+
+@media screen and ( max-width: 782px ) {
+	.devopiax-widget__grid {
+		grid-template-columns: repeat( 2, 1fr );
+	}
+
+	.devopiax-header {
+		flex-direction: column;
+		align-items: flex-start;
+	}
+}

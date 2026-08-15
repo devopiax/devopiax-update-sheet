@@ -1,0 +1,4 @@
+id,sku,name,regular_price,sale_price,stock_quantity,stock_status,manage_stock,status,description
+,DX-1001,Carbon Widget,49.90,39.90,120,instock,yes,publish,"A very good widget."
+2418,,Alloy Widget,89.00,,0,outofstock,yes,publish,
+,DX-1003,Titanium Widget,149.00,,8,instock,yes,draft,"Limited run."
