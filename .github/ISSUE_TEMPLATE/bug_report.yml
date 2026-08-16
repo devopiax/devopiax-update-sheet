@@ -1,0 +1,74 @@
+name: 🐛 Bug report
+description: Report something that isn't working as documented.
+title: "[Bug]: "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for taking the time to file a report. Please **redact your REST token, feed credentials and any customer data** before pasting logs or CSV rows.
+
+  - type: checkboxes
+    id: preflight
+    attributes:
+      label: Preflight
+      options:
+        - label: I searched the existing issues and this hasn't been reported.
+          required: true
+        - label: I am running the latest release of the plugin.
+          required: true
+
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened?
+      description: What did you expect, and what did you get instead?
+    validations:
+      required: true
+
+  - type: textarea
+    id: reproduce
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. Set the CSV URL to ...
+        2. Run `wp devopiax-sync run --dry-run`
+        3. Observe ...
+    validations:
+      required: true
+
+  - type: input
+    id: versions
+    attributes:
+      label: Versions
+      description: Plugin, WordPress, WooCommerce and PHP.
+      placeholder: "Plugin 1.0.0 / WP 6.8 / WooCommerce 9.8 / PHP 8.2"
+    validations:
+      required: true
+
+  - type: dropdown
+    id: trigger
+    attributes:
+      label: How was the sync triggered?
+      options:
+        - Admin button
+        - WP-Cron
+        - WP-CLI
+        - REST webhook
+        - Not applicable
+    validations:
+      required: true
+
+  - type: textarea
+    id: logs
+    attributes:
+      label: Log output
+      description: Set the log level to Debug, reproduce, then paste the relevant portion of `devopiax-sync.log`.
+      render: shell
+
+  - type: textarea
+    id: csv
+    attributes:
+      label: Sample CSV row
+      description: The header row plus one row that triggers the problem. Redact anything sensitive.
+      render: csv

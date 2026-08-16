@@ -1,0 +1,666 @@
+# Copyright (C) 2026 Mehrad Khammar (Devopiax)
+# This file is distributed under the GPL-2.0-or-later license.
+msgid ""
+msgstr ""
+"Project-Id-Version: Devopiax Update Sheet for WooCommerce 1.1.0\n"
+"Report-Msgid-Bugs-To: https://github.com/devopiax/devopiax-update-sheet/issues\n"
+"POT-Creation-Date: 2026-08-16 02:32+0000\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"PO-Revision-Date: 2026-08-16 02:32+0000\n"
+"Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
+"Language-Team: LANGUAGE <LL@li.org>\n"
+"X-Generator: devopiax-update-sheet potgen 1.0\n"
+"X-Domain: devopiax-update-sheet\n"
+
+
+#: devopiax-update-sheet.php:178
+msgid "Devopiax Update Sheet for WooCommerce:"
+msgstr ""
+
+#: devopiax-update-sheet.php:179
+msgid "WooCommerce is required but not active. The plugin has been loaded in a dormant state."
+msgstr ""
+
+#: includes/class-devopiax-sync-admin.php:85
+#: includes/class-devopiax-sync-admin.php:86
+#: includes/class-devopiax-sync-admin.php:238
+msgid "Devopiax Update Sheet"
+msgstr ""
+
+#: includes/class-devopiax-sync-admin.php:153
+msgid "Synchronising…"
+msgstr ""
+
+#: includes/class-devopiax-sync-admin.php:154
+#: includes/class-devopiax-sync-admin.php:515
+msgid "Run Synchronisation Now"
+msgstr ""
+
+#: includes/class-devopiax-sync-admin.php:155
+msgid "Start a synchronisation now? Existing products will be updated in place."
+msgstr ""
+
+#: includes/class-devopiax-sync-admin.php:156
+msgid "The request failed. Check the log for details."
+msgstr ""
+
+#: includes/class-devopiax-sync-admin.php:157
+msgid "Copied to clipboard."
+msgstr ""
+
+#: includes/class-devopiax-sync-admin.php:176
+msgid "You do not have permission to access this page."
+msgstr ""
+
+#: includes/class-devopiax-sync-admin.php:180
+#: includes/class-devopiax-sync-admin.php:981
+msgid "Settings"
+msgstr ""
+
+#: includes/class-devopiax-sync-admin.php:181
+msgid "Actions"
+msgstr ""
+
+#: includes/class-devopiax-sync-admin.php:182
+msgid "Log"
+msgstr ""
+
+#: includes/class-devopiax-sync-admin.php:183
+msgid "Support"
+msgstr ""
+
+#: includes/class-devopiax-sync-admin.php:242
+msgid "Update-only CSV inventory synchronisation for WooCommerce."
+msgstr ""
+
+#: includes/class-devopiax-sync-admin.php:246
+msgid "Project links"
+msgstr ""
+
+#: includes/class-devopiax-sync-admin.php:251
+msgid "Issues"
+msgstr ""
+
+#: includes/class-devopiax-sync-admin.php:254
+msgid "Docs"
+msgstr ""
+
+#: includes/class-devopiax-sync-admin.php:258
+msgid "Sponsor"
+msgstr ""
+
+#: includes/class-devopiax-sync-admin.php:278
+msgid "Source"
+msgstr ""
+
+#: includes/class-devopiax-sync-admin.php:281
+msgid "CSV URL"
+msgstr ""
+
+#: includes/class-devopiax-sync-admin.php:286
+msgid "Publicly reachable CSV feed. The first row must contain column headers."
+msgstr ""
+
+#: includes/class-devopiax-sync-admin.php:291
+msgid "CSV format"
+msgstr ""
+
+#: includes/class-devopiax-sync-admin.php:294
+msgid "Delimiter"
+msgstr ""
+
+#: includes/class-devopiax-sync-admin.php:299
+msgid "Enclosure"
+msgstr ""
+
+#: includes/class-devopiax-sync-admin.php:304
+msgid "Timeout (s)"
+msgstr ""
+
+#: includes/class-devopiax-sync-admin.php:312
+msgid "Schedule"
+msgstr ""
+
+#: includes/class-devopiax-sync-admin.php:315
+msgid "Sync interval"
+msgstr ""
+
+#: includes/class-devopiax-sync-admin.php:319
+msgid "minutes"
+msgstr ""
+
+#: includes/class-devopiax-sync-admin.php:321
+msgid "Set to 0 to disable WP-Cron entirely and drive the sync from WP-CLI or the REST webhook."
+msgstr ""
+
+#. translators:%s: human readable time difference.
+#: includes/class-devopiax-sync-admin.php:330
+msgid "Next run in %s."
+msgstr ""
+
+#: includes/class-devopiax-sync-admin.php:342
+msgid "REST API webhook"
+msgstr ""
+
+#: includes/class-devopiax-sync-admin.php:345
+msgid "Secret token"
+msgstr ""
+
+#: includes/class-devopiax-sync-admin.php:351
+msgid "Regenerate"
+msgstr ""
+
+#: includes/class-devopiax-sync-admin.php:354
+msgid "Leave empty to disable the endpoint for unauthenticated callers."
+msgstr ""
+
+#: includes/class-devopiax-sync-admin.php:359
+msgid "Endpoint"
+msgstr ""
+
+#: includes/class-devopiax-sync-admin.php:363
+msgid "Authenticate with the X-Devopiax-Token header, or append ?token=… to the URL."
+msgstr ""
+
+#: includes/class-devopiax-sync-admin.php:372
+msgid "Column mapping"
+msgstr ""
+
+#: includes/class-devopiax-sync-admin.php:374
+msgid "Map each WooCommerce property to a column header in your CSV. Matching is case-insensitive. Leave a field blank to ignore that property."
+msgstr ""
+
+#: includes/class-devopiax-sync-admin.php:379
+msgid "Product ID"
+msgstr ""
+
+#: includes/class-devopiax-sync-admin.php:380
+msgid "SKU"
+msgstr ""
+
+#: includes/class-devopiax-sync-admin.php:381
+msgid "Name"
+msgstr ""
+
+#: includes/class-devopiax-sync-admin.php:382
+msgid "Regular price"
+msgstr ""
+
+#: includes/class-devopiax-sync-admin.php:383
+msgid "Sale price"
+msgstr ""
+
+#: includes/class-devopiax-sync-admin.php:384
+msgid "Stock quantity"
+msgstr ""
+
+#: includes/class-devopiax-sync-admin.php:385
+msgid "Stock status"
+msgstr ""
+
+#: includes/class-devopiax-sync-admin.php:386
+msgid "Manage stock"
+msgstr ""
+
+#: includes/class-devopiax-sync-admin.php:387
+#: includes/class-devopiax-sync-admin.php:414
+msgid "Published status"
+msgstr ""
+
+#: includes/class-devopiax-sync-admin.php:388
+#: includes/class-devopiax-sync-admin.php:411
+msgid "Description"
+msgstr ""
+
+#: includes/class-devopiax-sync-admin.php:403
+msgid "Behaviour"
+msgstr ""
+
+#: includes/class-devopiax-sync-admin.php:406
+msgid "Fields to update"
+msgstr ""
+
+#: includes/class-devopiax-sync-admin.php:410
+msgid "Product name"
+msgstr ""
+
+#: includes/class-devopiax-sync-admin.php:412
+msgid "Regular & sale price"
+msgstr ""
+
+#: includes/class-devopiax-sync-admin.php:413
+msgid "Stock quantity, status and manage-stock toggle"
+msgstr ""
+
+#: includes/class-devopiax-sync-admin.php:428
+msgid "Republish on update"
+msgstr ""
+
+#: includes/class-devopiax-sync-admin.php:432
+msgid "Bump post_date and post_modified to the current time after each update"
+msgstr ""
+
+#: includes/class-devopiax-sync-admin.php:435
+msgid "Makes updated products surface as freshly published in catalogue and feed ordering. Disable if you rely on the original publish date."
+msgstr ""
+
+#: includes/class-devopiax-sync-admin.php:440
+msgid "Optimisation"
+msgstr ""
+
+#: includes/class-devopiax-sync-admin.php:444
+msgid "Skip rows whose values already match the stored product"
+msgstr ""
+
+#: includes/class-devopiax-sync-admin.php:449
+msgid "Log level"
+msgstr ""
+
+#: includes/class-devopiax-sync-admin.php:454
+msgid "Debug — every row, including skips"
+msgstr ""
+
+#: includes/class-devopiax-sync-admin.php:455
+msgid "Info — updates and run summaries (recommended)"
+msgstr ""
+
+#: includes/class-devopiax-sync-admin.php:456
+msgid "Error — failures only"
+msgstr ""
+
+#: includes/class-devopiax-sync-admin.php:469
+msgid "Uninstall"
+msgstr ""
+
+#: includes/class-devopiax-sync-admin.php:474
+msgid "Delete all settings and logs when the plugin is deleted"
+msgstr ""
+
+#: includes/class-devopiax-sync-admin.php:480
+msgid "Save Settings"
+msgstr ""
+
+#: includes/class-devopiax-sync-admin.php:498
+msgid "Manual synchronisation"
+msgstr ""
+
+#: includes/class-devopiax-sync-admin.php:500
+msgid "Runs immediately in this request. Existing products are updated by ID or SKU; rows without a match are skipped and never create new products."
+msgstr ""
+
+#: includes/class-devopiax-sync-admin.php:506
+msgid "No CSV URL is configured yet."
+msgstr ""
+
+#: includes/class-devopiax-sync-admin.php:507
+msgid "Add one in Settings."
+msgstr ""
+
+#: includes/class-devopiax-sync-admin.php:519
+msgid "Dry run (report only, no writes)"
+msgstr ""
+
+#: includes/class-devopiax-sync-admin.php:527
+msgid "Run status"
+msgstr ""
+
+#: includes/class-devopiax-sync-admin.php:531
+msgid "Lock"
+msgstr ""
+
+#: includes/class-devopiax-sync-admin.php:534
+msgid "Running"
+msgstr ""
+
+#. translators:%s: human readable time difference.
+#: includes/class-devopiax-sync-admin.php:538
+msgid "started %s ago"
+msgstr ""
+
+#: includes/class-devopiax-sync-admin.php:544
+msgid "Release lock"
+msgstr ""
+
+#: includes/class-devopiax-sync-admin.php:547
+msgid "Idle"
+msgstr ""
+
+#: includes/class-devopiax-sync-admin.php:552
+msgid "Last run"
+msgstr ""
+
+#. translators:%s: time difference.
+#: includes/class-devopiax-sync-admin.php:556
+msgid "%s ago"
+msgstr ""
+
+#: includes/class-devopiax-sync-admin.php:557
+msgid "Never"
+msgstr ""
+
+#: includes/class-devopiax-sync-admin.php:565
+msgid "Result"
+msgstr ""
+
+#. translators:1: rows read, 2: updated, 3: skipped, 4: failed, 5: duration.
+#: includes/class-devopiax-sync-admin.php:570
+msgid "%1$d rows read — %2$d updated, %3$d skipped, %4$d failed in %5$ss"
+msgstr ""
+
+#: includes/class-devopiax-sync-admin.php:581
+msgid "Next scheduled"
+msgstr ""
+
+#. translators:%s: time difference.
+#: includes/class-devopiax-sync-admin.php:586
+msgid "in %s"
+msgstr ""
+
+#: includes/class-devopiax-sync-admin.php:587
+msgid "Cron disabled"
+msgstr ""
+
+#: includes/class-devopiax-sync-admin.php:593
+msgid "Last error"
+msgstr ""
+
+#: includes/class-devopiax-sync-admin.php:602
+msgid "Maintenance"
+msgstr ""
+
+#. translators:%s: formatted file size.
+#: includes/class-devopiax-sync-admin.php:607
+msgid "The log file currently occupies %s and rotates automatically at 5 MB."
+msgstr ""
+
+#: includes/class-devopiax-sync-admin.php:615
+#: includes/class-devopiax-sync-admin.php:649
+msgid "Clear Log"
+msgstr ""
+
+#: includes/class-devopiax-sync-admin.php:618
+msgid "View Log"
+msgstr ""
+
+#: includes/class-devopiax-sync-admin.php:640
+msgid "Showing the last 20 KB."
+msgstr ""
+
+#: includes/class-devopiax-sync-admin.php:645
+msgid "Refresh"
+msgstr ""
+
+#: includes/class-devopiax-sync-admin.php:655
+msgid "Synchronisation log"
+msgstr ""
+
+#: includes/class-devopiax-sync-admin.php:656
+#: includes/class-devopiax-sync-admin.php:957
+msgid "The log is empty."
+msgstr ""
+
+#: includes/class-devopiax-sync-admin.php:670
+msgid "Support Devopiax Open Source"
+msgstr ""
+
+#: includes/class-devopiax-sync-admin.php:672
+msgid "This plugin is GPL-licensed and free forever. It is maintained in the open by Devopiax. If it saves your team a morning of manual stock edits, the best thing you can do is help the project along."
+msgstr ""
+
+#: includes/class-devopiax-sync-admin.php:677
+msgid "GitHub Sponsors"
+msgstr ""
+
+#: includes/class-devopiax-sync-admin.php:682
+msgid "Buy Me a Coffee"
+msgstr ""
+
+#: includes/class-devopiax-sync-admin.php:687
+msgid "Donate directly"
+msgstr ""
+
+#: includes/class-devopiax-sync-admin.php:692
+msgid "Star on GitHub"
+msgstr ""
+
+#: includes/class-devopiax-sync-admin.php:699
+msgid "Contribute"
+msgstr ""
+
+#: includes/class-devopiax-sync-admin.php:700
+msgid "Pull requests are welcome — bug fixes, translations, and CSV dialect support especially."
+msgstr ""
+
+#: includes/class-devopiax-sync-admin.php:701
+msgid "Open the repository"
+msgstr ""
+
+#: includes/class-devopiax-sync-admin.php:704
+msgid "Report a bug"
+msgstr ""
+
+#: includes/class-devopiax-sync-admin.php:705
+msgid "Include the relevant portion of the log and your WooCommerce and PHP versions."
+msgstr ""
+
+#: includes/class-devopiax-sync-admin.php:709
+msgid "Developer hooks"
+msgstr ""
+
+#: includes/class-devopiax-sync-admin.php:710
+msgid "Actions and filters for altering row data, resolution and post-save behaviour are documented in the README."
+msgstr ""
+
+#. translators:%s: plugin version.
+#: includes/class-devopiax-sync-admin.php:730
+msgid "Devopiax Update Sheet for WooCommerce v%s — GPL-2.0+"
+msgstr ""
+
+#: includes/class-devopiax-sync-admin.php:738
+msgid "Sponsor this project"
+msgstr ""
+
+#: includes/class-devopiax-sync-admin.php:742
+msgid "View on GitHub"
+msgstr ""
+
+#: includes/class-devopiax-sync-admin.php:766
+msgid "You do not have permission to perform this action."
+msgstr ""
+
+#: includes/class-devopiax-sync-admin.php:875
+msgid "Settings saved."
+msgstr ""
+
+#: includes/class-devopiax-sync-admin.php:876
+msgid "Log cleared."
+msgstr ""
+
+#: includes/class-devopiax-sync-admin.php:877
+msgid "The log file could not be cleared. Check filesystem permissions."
+msgstr ""
+
+#: includes/class-devopiax-sync-admin.php:878
+msgid "Synchronisation lock released."
+msgstr ""
+
+#: includes/class-devopiax-sync-admin.php:879
+msgid "A new REST token has been generated. Update any external scheduler that calls the webhook."
+msgstr ""
+
+#: includes/class-devopiax-sync-admin.php:908
+#: includes/class-devopiax-sync-admin.php:949
+msgid "Insufficient permissions."
+msgstr ""
+
+#. translators:1: rows, 2: updated, 3: skipped, 4: failed, 5: duration.
+#: includes/class-devopiax-sync-admin.php:929
+msgid "%1$d rows read — %2$d updated, %3$d skipped, %4$d failed in %5$ss."
+msgstr ""
+
+#: includes/class-devopiax-sync-admin.php:986
+#: includes/class-devopiax-sync-admin.php:248
+msgid "GitHub"
+msgstr ""
+
+#: includes/class-devopiax-sync-admin.php:996
+msgid "Donate"
+msgstr ""
+
+#: includes/class-devopiax-sync-admin.php:1019
+#: includes/class-devopiax-sync-admin.php:711
+msgid "Documentation"
+msgstr ""
+
+#: includes/class-devopiax-sync-admin.php:1025
+#: includes/class-devopiax-sync-admin.php:706
+msgid "Issue tracker"
+msgstr ""
+
+#. translators:%d: number of minutes.
+#: includes/class-devopiax-sync-cron.php:75
+msgid "Every %d minute (Devopiax Update Sheet)"
+msgid_plural "Every %d minutes (Devopiax Update Sheet)"
+msgstr[0] ""
+msgstr[1] ""
+
+#: includes/class-devopiax-sync-dashboard-widget.php:54
+msgid "Devopiax Update Sheet — Inventory Status"
+msgstr ""
+
+#: includes/class-devopiax-sync-dashboard-widget.php:73
+msgid "A synchronisation is running right now."
+msgstr ""
+
+#: includes/class-devopiax-sync-dashboard-widget.php:79
+msgid "No synchronisation has run yet."
+msgstr ""
+
+#: includes/class-devopiax-sync-dashboard-widget.php:85
+msgid "Updated"
+msgstr ""
+
+#: includes/class-devopiax-sync-dashboard-widget.php:89
+msgid "Skipped"
+msgstr ""
+
+#: includes/class-devopiax-sync-dashboard-widget.php:95
+msgid "Failed"
+msgstr ""
+
+#: includes/class-devopiax-sync-dashboard-widget.php:99
+msgid "Duration"
+msgstr ""
+
+#. translators:1: time difference, 2: trigger source.
+#: includes/class-devopiax-sync-dashboard-widget.php:107
+msgid "Last run %1$s ago via %2$s."
+msgstr ""
+
+#: includes/class-devopiax-sync-dashboard-widget.php:113
+msgid "(dry run)"
+msgstr ""
+
+#. translators:%s: time difference.
+#: includes/class-devopiax-sync-dashboard-widget.php:130
+msgid "Next scheduled run in %s."
+msgstr ""
+
+#: includes/class-devopiax-sync-dashboard-widget.php:135
+msgid "Automatic scheduling is disabled."
+msgstr ""
+
+#: includes/class-devopiax-sync-dashboard-widget.php:141
+msgid "Run now"
+msgstr ""
+
+#: includes/class-devopiax-sync-dashboard-widget.php:144
+msgid "View log"
+msgstr ""
+
+#: includes/class-devopiax-sync-engine.php:166
+msgid "No valid CSV URL is configured."
+msgstr ""
+
+#. translators:%s: human readable time difference.
+#: includes/class-devopiax-sync-engine.php:179
+msgid "A synchronisation is already running (started %s ago). Use --force to override."
+msgstr ""
+
+#. translators:%s: HTTP error message.
+#: includes/class-devopiax-sync-engine.php:368
+msgid "CSV download failed: %s"
+msgstr ""
+
+#. translators:%s: HTTP error message. */
+#. __( 'CSV download failed: %s', 'devopiax-update-sheet' ),
+#. $response->get_error_message()
+#. )
+#. );
+#. }
+#. 
+#. $code = (int) wp_remote_retrieve_response_code( $response );
+#. 
+#. if ( 200 !== $code ) {
+#. return new WP_Error(
+#. 'devopiax_sync_http_status',
+#. sprintf(
+#. /* translators: %d: HTTP status code.
+#: includes/class-devopiax-sync-engine.php:381
+msgid "CSV download failed with HTTP status %d."
+msgstr ""
+
+#: includes/class-devopiax-sync-engine.php:390
+msgid "The downloaded CSV is empty."
+msgstr ""
+
+#. translators:%s: formatted maximum size.
+#: includes/class-devopiax-sync-engine.php:401
+msgid "The CSV feed exceeds the %s size limit and was not processed. Raise the limit with the devopiax_sync_max_download_bytes filter if this feed is expected to be this large."
+msgstr ""
+
+#: includes/class-devopiax-sync-engine.php:416
+msgid "Unable to create a temporary file."
+msgstr ""
+
+#: includes/class-devopiax-sync-engine.php:420
+msgid "Unable to write the temporary CSV file."
+msgstr ""
+
+#: includes/class-devopiax-sync-engine.php:445
+msgid "Unable to read the temporary CSV file."
+msgstr ""
+
+#: includes/class-devopiax-sync-engine.php:453
+msgid "The CSV has no header row."
+msgstr ""
+
+#: includes/class-devopiax-sync-rest.php:83
+msgid "Shared secret, when not supplied as a header."
+msgstr ""
+
+#: includes/class-devopiax-sync-rest.php:89
+msgid "One-off CSV URL override. Requires a logged-in admin session — ignored for token-only requests to prevent the endpoint being used to fetch arbitrary URLs."
+msgstr ""
+
+#: includes/class-devopiax-sync-rest.php:96
+msgid "Bypass the running lock. Requires a logged-in admin session — ignored for token-only requests."
+msgstr ""
+
+#: includes/class-devopiax-sync-rest.php:102
+msgid "Match and report without writing."
+msgstr ""
+
+#: includes/class-devopiax-sync-rest.php:143
+msgid "Too many failed attempts. Try again in a few minutes."
+msgstr ""
+
+#: includes/class-devopiax-sync-rest.php:153
+msgid "The REST endpoint is disabled: no secret token has been configured."
+msgstr ""
+
+#: includes/class-devopiax-sync-rest.php:175
+msgid "Invalid or missing token."
+msgstr ""

@@ -1,0 +1,33 @@
+# Logs
+*.log
+import-log.txt
+devopiax-sync.log
+logs/
+
+# Dependencies
+/vendor/
+/node_modules/
+composer.lock
+package-lock.json
+
+# Build artefacts
+/build/
+/dist/
+*.zip
+
+# OS & Editor Files
+.DS_Store
+Thumbs.db
+desktop.ini
+.vscode/
+.idea/
+*.sublime-project
+*.sublime-workspace
+*.swp
+*~
+
+# Tooling caches
+.phpcs-cache
+.phpunit.result.cache
+phpcs.xml
+phpunit.xml

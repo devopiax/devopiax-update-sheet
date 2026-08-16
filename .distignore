@@ -1,0 +1,17 @@
+# Files excluded from the distributable plugin ZIP.
+.git
+.github
+.gitignore
+.distignore
+.editorconfig
+CONTRIBUTING.md
+CODE_OF_CONDUCT.md
+SECURITY.md
+CHANGELOG.md
+composer.json
+composer.lock
+phpcs.xml.dist
+node_modules
+vendor
+tests
+*.zip

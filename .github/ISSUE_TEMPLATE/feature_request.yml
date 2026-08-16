@@ -1,0 +1,32 @@
+name: 💡 Feature request
+description: Suggest an enhancement.
+title: "[Enhancement]: "
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: What problem does this solve?
+      description: Describe the situation you're stuck in, not just the feature you have in mind.
+    validations:
+      required: true
+
+  - type: textarea
+    id: proposal
+    attributes:
+      label: How do you envision it working?
+    validations:
+      required: true
+
+  - type: checkboxes
+    id: hooks
+    attributes:
+      label: Existing hooks
+      description: Many integrations are already possible via filters — see the README.
+      options:
+        - label: I checked the documented actions and filters and none of them cover this.
+
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives considered
