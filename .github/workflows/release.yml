@@ -35,7 +35,7 @@ jobs:
           zip -qr "devopiax-update-sheet-${{ steps.version.outputs.version }}.zip" devopiax-update-sheet
 
       - name: Create the GitHub release
-        uses: softprops/action-gh-release@v2
+        uses: softprops/action-gh-release@v3
         with:
           files: build/devopiax-update-sheet-${{ steps.version.outputs.version }}.zip
           generate_release_notes: true
