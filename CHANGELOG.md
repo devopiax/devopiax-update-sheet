@@ -6,6 +6,16 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+## [1.1.2] - 2026-08-20
+
+### Changed
+
+- Moved the `phpcs:ignore Universal.Files.SeparateFunctionsFromOO.Mixed` suppression in `class-devopiax-sync.php` to sit directly above the flagged `devopiax_sync()` function declaration instead of above its docblock, so it actually suppresses the violation it targets.
+- Corrected the `@throws` tag on `Devopiax_Sync_Engine::run()` to reference `RuntimeException` (the exception actually thrown) instead of the generic `Exception`, with a short note on when it's thrown.
+- Reformatted the admin Log tab's textarea markup in `class-devopiax-sync-admin.php` so the embedded PHP block is a single-line, single-statement echo (precomputed into a `$log_display` variable beforehand), matching the pattern already used for the REST curl example, instead of splitting `<?php` / `?>` across lines mixed with HTML.
+
+No functional or behavioral changes.
+
 ## [1.1.1] - 2026-08-17
 
 ### Changed

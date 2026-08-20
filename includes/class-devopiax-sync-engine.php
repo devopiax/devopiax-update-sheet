@@ -146,11 +146,10 @@ class Devopiax_Sync_Engine {
 	 *
 	 * @return array|WP_Error Statistics array on success.
 	 *
-	 * @throws Exception Never propagates to the caller — the internal
-	 *                   try/catch converts it to a WP_Error before this
-	 *                   method returns. Documented because the sniff that
-	 *                   requires a matching @throws tag does not account
-	 *                   for exceptions caught within the same method body.
+	 * @throws RuntimeException When the CSV download fails (network error or
+	 *                          invalid response). Never propagates to the
+	 *                          caller — the internal try/catch converts it
+	 *                          to a WP_Error before this method returns.
 	 */
 	public function run( $args = array() ) {
 		$args = wp_parse_args(

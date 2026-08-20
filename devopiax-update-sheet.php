@@ -3,7 +3,7 @@
  * Plugin Name:       Devopiax Update Sheet for WooCommerce
  * Plugin URI:        https://github.com/devopiax/devopiax-update-sheet
  * Description:       Enterprise-grade WooCommerce CSV product inventory synchronizer. Strictly updates existing products by ID/SKU, bumps timestamps, provides WP-CLI integration, REST API webhook triggers, and developer hooks.
- * Version:           1.1.1
+ * Version:           1.1.2
  * Author:            Devopiax
  * Author URI:        https://devopiax.com
  * Text Domain:       devopiax-update-sheet
@@ -42,7 +42,7 @@ defined( 'ABSPATH' ) || exit;
 | relocated (mu-plugins, symlinked repo checkout, etc.) without edits.
 */
 
-define( 'DEVOPIAX_SYNC_VERSION', '1.1.1' );
+define( 'DEVOPIAX_SYNC_VERSION', '1.1.2' );
 define( 'DEVOPIAX_SYNC_FILE', __FILE__ );
 define( 'DEVOPIAX_SYNC_BASENAME', plugin_basename( __FILE__ ) );
 define( 'DEVOPIAX_SYNC_PATH', plugin_dir_path( __FILE__ ) );

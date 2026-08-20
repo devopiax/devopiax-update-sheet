@@ -157,7 +157,6 @@ final class Devopiax_Sync {
 	}
 }
 
-// phpcs:ignore Universal.Files.SeparateFunctionsFromOO.Mixed -- devopiax_sync() is a deliberate, minimal global accessor for the singleton above; splitting it into its own file would be pure ceremony for one line.
 /**
  * Global accessor.
  *
@@ -165,6 +164,7 @@ final class Devopiax_Sync {
  *
  * @return Devopiax_Sync
  */
+// phpcs:ignore Universal.Files.SeparateFunctionsFromOO.Mixed -- devopiax_sync() is a deliberate, minimal global accessor for the singleton above; splitting it into its own file would be pure ceremony for one line.
 function devopiax_sync() {
 	return Devopiax_Sync::instance();
 }

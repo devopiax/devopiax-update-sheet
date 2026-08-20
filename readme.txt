@@ -8,7 +8,7 @@ Requires PHP: 7.4
 Requires Plugins: woocommerce
 WC requires at least: 6.0
 WC tested up to: 9.9
-Stable tag: 1.1.1
+Stable tag: 1.1.2
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -97,6 +97,9 @@ Downloads are capped at 100 MB by default to protect the server from a misconfig
 
 == Changelog ==
 
+= 1.1.2 =
+* Code quality: fixed the remaining PHPCS/WPCS findings — correct placement of a `phpcs:ignore` comment for the global `devopiax_sync()` accessor, a corrected `@throws RuntimeException` docblock tag on `Devopiax_Sync_Engine::run()`, and reformatted the admin log viewer's embedded PHP so open/close tags aren't split across lines. No functional or behavioral changes.
+
 = 1.1.1 =
 * Code quality: adopted PHPCS/WPCS 3.x property syntax in the dev ruleset, registered `manage_woocommerce` as a known capability, and cleared the remaining coding-standard warnings across the codebase (docblocks, array alignment, an unprefixed-global suppression in the uninstall routine, and a parameter rename). No functional or behavioral changes.
 
@@ -111,6 +114,9 @@ Downloads are capped at 100 MB by default to protect the server from a misconfig
 * Initial release.
 
 == Upgrade Notice ==
+
+= 1.1.2 =
+Coding-standards cleanup only — no functional changes, safe to update any time.
 
 = 1.1.1 =
 Coding-standards cleanup only — no functional changes, safe to update any time.
