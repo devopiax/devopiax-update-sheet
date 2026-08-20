@@ -362,9 +362,17 @@ class Devopiax_Sync_Admin {
 						<p class="description">
 							<?php esc_html_e( 'Authenticate with the X-Devopiax-Token header, or append ?token=… to the URL.', 'devopiax-update-sheet' ); ?>
 						</p>
-<pre class="devopiax-code-block"><code>curl -X POST \
-  -H "X-Devopiax-Token: <?php echo esc_html( $s['rest_token'] ? $s['rest_token'] : 'YOUR_TOKEN' ); ?>" \
-  <?php echo esc_html( Devopiax_Sync_REST::trigger_url() ); ?></code></pre>
+						<?php
+						// Built as a string (rather than raw multi-line HTML) so the two-space
+						// visual indent on the continuation lines lives inside the string
+						// literal, not as leading whitespace on a PHP source line.
+						$curl_example = sprintf(
+							"curl -X POST \\\n  -H \"X-Devopiax-Token: %s\" \\\n  %s",
+							$s['rest_token'] ? $s['rest_token'] : 'YOUR_TOKEN',
+							Devopiax_Sync_REST::trigger_url()
+						);
+						?>
+						<pre class="devopiax-code-block"><code><?php echo esc_html( $curl_example ); ?></code></pre>
 					</td>
 				</tr>
 			</table>

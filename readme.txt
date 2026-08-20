@@ -8,7 +8,7 @@ Requires PHP: 7.4
 Requires Plugins: woocommerce
 WC requires at least: 6.0
 WC tested up to: 9.9
-Stable tag: 1.1.0
+Stable tag: 1.1.1
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -36,7 +36,7 @@ Source, issue tracker and full developer documentation: https://github.com/devop
 
 This plugin connects to exactly one external service: **the CSV feed URL that you configure yourself** in Settings, or that you pass to the WP-CLI `--url` flag or the REST `url` parameter. It is not a service operated by the plugin author — you choose it.
 
-* **What is sent:** an HTTP GET request containing only a User-Agent header of the form `DevopiaxSync/1.1.0; https://your-site.com/` and an Accept header. No product data, customer data, or site data is transmitted.
+* **What is sent:** an HTTP GET request containing only a User-Agent header of the form `DevopiaxSync/1.1.1; https://your-site.com/` and an Accept header. No product data, customer data, or site data is transmitted.
 * **What is received:** the CSV body, which is written to a temporary file, parsed, and deleted at the end of the run.
 * **When:** on a scheduled cron run, a manual run from the admin screen, a WP-CLI run, or a REST webhook trigger.
 * **Terms and privacy policy:** these are determined by whoever operates the feed you point the plugin at. If that is your own supplier or your own server, their terms apply.
@@ -97,6 +97,9 @@ Downloads are capped at 100 MB by default to protect the server from a misconfig
 
 == Changelog ==
 
+= 1.1.1 =
+* Code quality: adopted PHPCS/WPCS 3.x property syntax in the dev ruleset, registered `manage_woocommerce` as a known capability, and cleared the remaining coding-standard warnings across the codebase (docblocks, array alignment, an unprefixed-global suppression in the uninstall routine, and a parameter rename). No functional or behavioral changes.
+
 = 1.1.0 =
 * Security: capped CSV downloads at 100 MB by default (filterable), enforced while streaming, to prevent memory/disk exhaustion from a misconfigured or oversized feed.
 * Security: the REST `url` and `force` parameters now require a logged-in admin session — a bare token can no longer redirect the fetch to an arbitrary URL (SSRF) or bypass the concurrency lock.
@@ -108,6 +111,9 @@ Downloads are capped at 100 MB by default to protect the server from a misconfig
 * Initial release.
 
 == Upgrade Notice ==
+
+= 1.1.1 =
+Coding-standards cleanup only — no functional changes, safe to update any time.
 
 = 1.1.0 =
 Security hardening for the REST webhook — recommended for all sites using it. No settings changes needed.

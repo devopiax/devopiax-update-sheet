@@ -145,6 +145,12 @@ class Devopiax_Sync_Engine {
 	 * }
 	 *
 	 * @return array|WP_Error Statistics array on success.
+	 *
+	 * @throws Exception Never propagates to the caller — the internal
+	 *                   try/catch converts it to a WP_Error before this
+	 *                   method returns. Documented because the sniff that
+	 *                   requires a matching @throws tag does not account
+	 *                   for exceptions caught within the same method body.
 	 */
 	public function run( $args = array() ) {
 		$args = wp_parse_args(
@@ -289,7 +295,7 @@ class Devopiax_Sync_Engine {
 			wp_raise_memory_limit( 'admin' );
 		}
 
-		// phpcs:disable WordPress.PHP.NoSilencedErrors.Discouraged, WordPress.PHP.IniSet.Risky
+		// phpcs:disable WordPress.PHP.NoSilencedErrors.Discouraged, WordPress.PHP.IniSet.Risky, WordPress.PHP.IniSet.memory_limit_Disallowed
 		@ini_set( 'memory_limit', apply_filters( 'devopiax_sync_memory_limit', '512M' ) );
 
 		if ( function_exists( 'set_time_limit' ) && false === strpos( ini_get( 'disable_functions' ), 'set_time_limit' ) ) {

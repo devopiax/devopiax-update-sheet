@@ -6,6 +6,18 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+## [1.1.1] - 2026-08-17
+
+### Changed
+
+- Updated `phpcs.xml.dist` to PHPCS/WPCS 3.x property syntax (`<element value="...">` nodes instead of comma-separated `value=""` attributes) for `text_domain` and `prefixes`.
+- Registered `manage_woocommerce` as a known custom capability so `WordPress.WP.Capabilities` no longer flags it in the REST controller.
+- Cleared the remaining WPCS warnings: file-header docblock format, array double-arrow alignment (aligned to the single longest key per array, not per visual sub-group), a documented `@throws` tag on `Devopiax_Sync_Engine::run()`, an explicit suppression for the `memory_limit` `ini_set()` call, and an unprefixed-global suppression for uninstall.php's intentionally short `$devopiax_*` cleanup variables.
+- Renamed the `$default` parameter on `Devopiax_Sync_Settings::get()` to `$default_value` for clarity.
+- Rebuilt the REST settings screen's curl example so its multi-line indentation lives inside a PHP string rather than as raw space-indented source lines, without changing the rendered output.
+
+No functional or behavioral changes.
+
 ## [1.1.0] - 2026-08-16
 
 ### Security
@@ -43,6 +55,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - HPOS (Custom Order Tables) and Cart/Checkout Blocks compatibility declarations.
 - Opt-in data removal on uninstall, multisite aware.
 
-[Unreleased]: https://github.com/devopiax/devopiax-update-sheet/compare/v1.1.0...HEAD
+[Unreleased]: https://github.com/devopiax/devopiax-update-sheet/compare/v1.1.1...HEAD
+[1.1.1]: https://github.com/devopiax/devopiax-update-sheet/compare/v1.1.0...v1.1.1
 [1.1.0]: https://github.com/devopiax/devopiax-update-sheet/compare/v1.0.0...v1.1.0
 [1.0.0]: https://github.com/devopiax/devopiax-update-sheet/releases/tag/v1.0.0

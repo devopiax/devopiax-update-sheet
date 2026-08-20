@@ -1,6 +1,6 @@
 # Privacy & External Services
 
-*Last updated: 16 August 2026. This document describes version 1.1.0.*
+*Last updated: 17 August 2026. This document describes version 1.1.1.*
 
 This plugin is designed to hold as little personal data as possible. This page states plainly what it does, so that site owners can complete their own privacy documentation without reading the source.
 
@@ -15,7 +15,7 @@ This plugin is designed to hold as little personal data as possible. This page s
 | Which service | The URL you enter in **Settings → Source → CSV URL**, or one passed to `--url` / the REST `url` parameter |
 | Who operates it | You, or whoever supplies your feed. It is not operated by Devopiax. |
 | When the request happens | On a scheduled cron run, a manual admin run, a WP-CLI run, or a REST webhook trigger |
-| What is sent | A `GET` request containing only a `User-Agent` header of the form `DevopiaxSync/1.1.0; https://your-site.com/`, and an `Accept` header. **No product data, customer data, or site data is transmitted.** |
+| What is sent | A `GET` request containing only a `User-Agent` header of the form `DevopiaxSync/1.1.1; https://your-site.com/`, and an `Accept` header. **No product data, customer data, or site data is transmitted.** |
 | What is received | The CSV body, written to a temporary file, parsed, and deleted at the end of the run |
 
 Because the site URL appears in the `User-Agent`, the operator of the feed can see which sites are pulling it. If that matters to you, override it with the `devopiax_sync_request_args` filter.
