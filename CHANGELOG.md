@@ -6,6 +6,23 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+## [1.1.3] - 2026-09-07
+
+### Fixed
+
+- `devopiax_sync_load_files()` in `devopiax-update-sheet.php` required a nonexistent file, `includes/class-devopiax-update-sheet.php`, instead of the actual `includes/class-devopiax-sync.php` where `Devopiax_Sync` is defined. This caused a PHP fatal error on every page load whenever WooCommerce was active — including on activation — from the file's introduction in 1.1.0 through 1.1.2.
+- `Devopiax_Sync_Engine::resolve_product_id()` could match a CSV row against a product in the trash; it now also requires the post status not be `trash`.
+- `Devopiax_Sync_Engine::count_rows()` used `fgets()` to estimate the CSV row count for progress reporting, which overcounts when a quoted cell contains an embedded newline; it now uses `fgetcsv()` with the configured delimiter/enclosure so it counts logical rows.
+
+### Security
+
+- `Devopiax_Sync_Settings::sanitize()` now rejects a manually-entered `rest_token` shorter than 20 characters, keeping the previously stored token instead. Clearing the field entirely is still allowed and disables the REST endpoint as before.
+
+### Changed
+
+- Removed the unused `$method` parameter from `Devopiax_Sync_Admin::authorize()` (both branches called `check_admin_referer()` identically).
+- Removed the unused `i18n.copied` localized string from the admin screen's script data (no clipboard-copy UI consumes it).
+
 ## [1.1.2] - 2026-08-20
 
 ### Changed
@@ -65,7 +82,9 @@ No functional or behavioral changes.
 - HPOS (Custom Order Tables) and Cart/Checkout Blocks compatibility declarations.
 - Opt-in data removal on uninstall, multisite aware.
 
-[Unreleased]: https://github.com/devopiax/devopiax-update-sheet/compare/v1.1.1...HEAD
+[Unreleased]: https://github.com/devopiax/devopiax-update-sheet/compare/v1.1.3...HEAD
+[1.1.3]: https://github.com/devopiax/devopiax-update-sheet/compare/v1.1.2...v1.1.3
+[1.1.2]: https://github.com/devopiax/devopiax-update-sheet/compare/v1.1.1...v1.1.2
 [1.1.1]: https://github.com/devopiax/devopiax-update-sheet/compare/v1.1.0...v1.1.1
 [1.1.0]: https://github.com/devopiax/devopiax-update-sheet/compare/v1.0.0...v1.1.0
 [1.0.0]: https://github.com/devopiax/devopiax-update-sheet/releases/tag/v1.0.0

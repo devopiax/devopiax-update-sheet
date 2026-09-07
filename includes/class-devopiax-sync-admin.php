@@ -154,7 +154,6 @@ class Devopiax_Sync_Admin {
 					'run'        => __( 'Run Synchronisation Now', 'devopiax-update-sheet' ),
 					'confirmRun' => __( 'Start a synchronisation now? Existing products will be updated in place.', 'devopiax-update-sheet' ),
 					'genericErr' => __( 'The request failed. Check the log for details.', 'devopiax-update-sheet' ),
-					'copied'     => __( 'Copied to clipboard.', 'devopiax-update-sheet' ),
 				),
 			)
 		);
@@ -764,19 +763,12 @@ class Devopiax_Sync_Admin {
 	 * Guard: capability + nonce, or die.
 	 *
 	 * @param string $action Nonce action.
-	 * @param string $method get|post.
 	 *
 	 * @return void
 	 */
-	protected function authorize( $action, $method = 'post' ) {
+	protected function authorize( $action ) {
 		if ( ! current_user_can( self::CAPABILITY ) ) {
 			wp_die( esc_html__( 'You do not have permission to perform this action.', 'devopiax-update-sheet' ), 403 );
-		}
-
-		if ( 'get' === $method ) {
-			check_admin_referer( $action );
-
-			return;
 		}
 
 		check_admin_referer( $action );
@@ -816,7 +808,7 @@ class Devopiax_Sync_Admin {
 	 * @return void
 	 */
 	public function handle_clear_log() {
-		$this->authorize( 'devopiax_sync_clear_log', 'get' );
+		$this->authorize( 'devopiax_sync_clear_log' );
 
 		$ok = Devopiax_Sync_Logger::instance()->clear();
 
@@ -829,7 +821,7 @@ class Devopiax_Sync_Admin {
 	 * @return void
 	 */
 	public function handle_release_lock() {
-		$this->authorize( 'devopiax_sync_release_lock', 'get' );
+		$this->authorize( 'devopiax_sync_release_lock' );
 
 		Devopiax_Sync_Engine::instance()->release_lock();
 		Devopiax_Sync_Logger::instance()->info( 'Lock manually released from the admin screen.' );
@@ -843,7 +835,7 @@ class Devopiax_Sync_Admin {
 	 * @return void
 	 */
 	public function handle_regenerate_token() {
-		$this->authorize( 'devopiax_sync_regenerate_token', 'get' );
+		$this->authorize( 'devopiax_sync_regenerate_token' );
 
 		Devopiax_Sync_Settings::save( array( 'rest_token' => Devopiax_Sync_Settings::generate_token() ) );
 		Devopiax_Sync_Logger::instance()->info( 'REST token regenerated.' );

@@ -210,7 +210,15 @@ class Devopiax_Sync_Settings {
 
 				case 'rest_token':
 					// Tokens are opaque: strip whitespace, keep the rest intact, cap the length.
-					$clean[ $key ] = substr( preg_replace( '/\s+/', '', sanitize_text_field( (string) $raw ) ), 0, 128 );
+					$token = substr( preg_replace( '/\s+/', '', sanitize_text_field( (string) $raw ) ), 0, 128 );
+
+					// Reject weak manual tokens rather than leaving the webhook under-protected;
+					// clearing the field entirely is still allowed, and disables the endpoint.
+					if ( '' !== $token && strlen( $token ) < 20 ) {
+						$token = isset( $current['rest_token'] ) ? (string) $current['rest_token'] : '';
+					}
+
+					$clean[ $key ] = $token;
 					break;
 
 				case 'log_level':

@@ -8,7 +8,7 @@ Requires PHP: 7.4
 Requires Plugins: woocommerce
 WC requires at least: 6.0
 WC tested up to: 9.9
-Stable tag: 1.1.2
+Stable tag: 1.1.3
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -36,7 +36,7 @@ Source, issue tracker and full developer documentation: https://github.com/devop
 
 This plugin connects to exactly one external service: **the CSV feed URL that you configure yourself** in Settings, or that you pass to the WP-CLI `--url` flag or the REST `url` parameter. It is not a service operated by the plugin author — you choose it.
 
-* **What is sent:** an HTTP GET request containing only a User-Agent header of the form `DevopiaxSync/1.1.1; https://your-site.com/` and an Accept header. No product data, customer data, or site data is transmitted.
+* **What is sent:** an HTTP GET request containing only a User-Agent header of the form `DevopiaxSync/1.1.3; https://your-site.com/` and an Accept header. No product data, customer data, or site data is transmitted.
 * **What is received:** the CSV body, which is written to a temporary file, parsed, and deleted at the end of the run.
 * **When:** on a scheduled cron run, a manual run from the admin screen, a WP-CLI run, or a REST webhook trigger.
 * **Terms and privacy policy:** these are determined by whoever operates the feed you point the plugin at. If that is your own supplier or your own server, their terms apply.
@@ -97,6 +97,13 @@ Downloads are capped at 100 MB by default to protect the server from a misconfig
 
 == Changelog ==
 
+= 1.1.3 =
+* Fixed: a wrong file name in the plugin bootstrap (`class-devopiax-update-sheet.php` instead of the actual `class-devopiax-sync.php`) caused a fatal error on every page load whenever WooCommerce was active, including on activation. This affected all sites running 1.1.0 through 1.1.2.
+* Fixed: ID-based row matching could update a product that had been moved to the trash; it is now skipped like any other non-match.
+* Fixed: the WP-CLI/admin progress count could overstate the number of CSV rows when a cell contained an embedded line break; it now counts logical rows instead of physical lines.
+* Hardened: manually-entered REST webhook tokens shorter than 20 characters are now rejected in favour of the existing token, instead of leaving the webhook weakly protected.
+* Code quality: removed a dead `$method` parameter and an unused localized string.
+
 = 1.1.2 =
 * Code quality: fixed the remaining PHPCS/WPCS findings — correct placement of a `phpcs:ignore` comment for the global `devopiax_sync()` accessor, a corrected `@throws RuntimeException` docblock tag on `Devopiax_Sync_Engine::run()`, and reformatted the admin log viewer's embedded PHP so open/close tags aren't split across lines. No functional or behavioral changes.
 
@@ -114,6 +121,9 @@ Downloads are capped at 100 MB by default to protect the server from a misconfig
 * Initial release.
 
 == Upgrade Notice ==
+
+= 1.1.3 =
+Critical fix: 1.1.0–1.1.2 fatal-error on every page load with WooCommerce active, due to a wrong file name in the plugin bootstrap. Update immediately.
 
 = 1.1.2 =
 Coding-standards cleanup only — no functional changes, safe to update any time.

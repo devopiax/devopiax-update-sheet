@@ -509,6 +509,9 @@ class Devopiax_Sync_Engine {
 	 * @return int
 	 */
 	protected function count_rows( $file ) {
+		$delimiter = Devopiax_Sync_Settings::get( 'csv_delimiter', ',' );
+		$enclosure = Devopiax_Sync_Settings::get( 'csv_enclosure', '"' );
+
 		$count  = 0;
 		$handle = fopen( $file, 'r' ); // phpcs:ignore
 
@@ -516,7 +519,8 @@ class Devopiax_Sync_Engine {
 			return 0;
 		}
 
-		while ( false !== fgets( $handle ) ) {
+		// fgetcsv (not fgets) so a quoted, multi-line cell counts as one row, not several.
+		while ( false !== fgetcsv( $handle, 0, $delimiter, $enclosure ) ) {
 			++$count;
 		}
 
@@ -756,7 +760,8 @@ class Devopiax_Sync_Engine {
 			$candidate = absint( $id );
 			$post_type = $candidate ? get_post_type( $candidate ) : '';
 
-			if ( in_array( $post_type, array( 'product', 'product_variation' ), true ) ) {
+			if ( in_array( $post_type, array( 'product', 'product_variation' ), true )
+				&& 'trash' !== get_post_status( $candidate ) ) {
 				$product_id = $candidate;
 			}
 		}

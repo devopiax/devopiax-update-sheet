@@ -3,7 +3,7 @@
  * Plugin Name:       Devopiax Update Sheet for WooCommerce
  * Plugin URI:        https://github.com/devopiax/devopiax-update-sheet
  * Description:       Enterprise-grade WooCommerce CSV product inventory synchronizer. Strictly updates existing products by ID/SKU, bumps timestamps, provides WP-CLI integration, REST API webhook triggers, and developer hooks.
- * Version:           1.1.2
+ * Version:           1.1.3
  * Author:            Devopiax
  * Author URI:        https://devopiax.com
  * Text Domain:       devopiax-update-sheet
@@ -42,7 +42,7 @@ defined( 'ABSPATH' ) || exit;
 | relocated (mu-plugins, symlinked repo checkout, etc.) without edits.
 */
 
-define( 'DEVOPIAX_SYNC_VERSION', '1.1.2' );
+define( 'DEVOPIAX_SYNC_VERSION', '1.1.3' );
 define( 'DEVOPIAX_SYNC_FILE', __FILE__ );
 define( 'DEVOPIAX_SYNC_BASENAME', plugin_basename( __FILE__ ) );
 define( 'DEVOPIAX_SYNC_PATH', plugin_dir_path( __FILE__ ) );
@@ -105,7 +105,7 @@ function devopiax_sync_load_files() {
 		'includes/class-devopiax-sync-rest.php',
 		'includes/class-devopiax-sync-admin.php',
 		'includes/class-devopiax-sync-dashboard-widget.php',
-		'includes/class-devopiax-update-sheet.php',
+		'includes/class-devopiax-sync.php',
 	);
 
 	foreach ( $files as $file ) {
@@ -137,7 +137,7 @@ function devopiax_sync_bootstrap() {
 
 	devopiax_sync_load_files();
 
-	// Singleton entry point — see includes/class-devopiax-update-sheet.php.
+	// Singleton entry point — see includes/class-devopiax-sync.php.
 	Devopiax_Sync::instance();
 }
 add_action( 'plugins_loaded', 'devopiax_sync_bootstrap', 20 );
