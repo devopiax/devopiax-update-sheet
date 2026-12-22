@@ -135,16 +135,6 @@ class Devopiax_Sync_REST {
 			return true;
 		}
 
-		$fingerprint = $this->client_fingerprint();
-
-		if ( $this->is_locked_out( $fingerprint ) ) {
-			return new WP_Error(
-				'devopiax_sync_rate_limited',
-				__( 'Too many failed attempts. Try again in a few minutes.', 'devopiax-update-sheet' ),
-				array( 'status' => 429 )
-			);
-		}
-
 		$expected = (string) Devopiax_Sync_Settings::get( 'rest_token', '' );
 
 		if ( '' === $expected ) {
@@ -163,32 +153,59 @@ class Devopiax_Sync_REST {
 			$provided = substr( (string) $request->get_param( 'token' ), 0, 512 );
 		}
 
-		if ( '' === $provided || ! hash_equals( $expected, $provided ) ) {
-			$this->register_auth_failure( $fingerprint );
+		// The right token always works: behind a proxy every caller can share one
+		// address, and somebody else's failures must not lock the real one out.
+		if ( '' !== $provided && hash_equals( $expected, $provided ) ) {
+			return true;
+		}
 
-			Devopiax_Sync_Logger::instance()->error(
-				'REST authentication failed from ' . $fingerprint . '.'
-			);
+		$client = $this->rate_limit_key();
 
+		if ( $this->is_locked_out( $client ) ) {
 			return new WP_Error(
-				'devopiax_sync_forbidden',
-				__( 'Invalid or missing token.', 'devopiax-update-sheet' ),
-				array( 'status' => 403 )
+				'devopiax_sync_rate_limited',
+				__( 'Too many failed attempts. Try again in a few minutes.', 'devopiax-update-sheet' ),
+				array( 'status' => 429 )
 			);
 		}
 
-		return true;
+		$this->register_auth_failure( $client );
+
+		Devopiax_Sync_Logger::instance()->error(
+			'REST authentication failed from ' . $this->client_fingerprint() . '.'
+		);
+
+		return new WP_Error(
+			'devopiax_sync_forbidden',
+			__( 'Invalid or missing token.', 'devopiax-update-sheet' ),
+			array( 'status' => 403 )
+		);
 	}
 
 	/**
-	 * Whether a fingerprint is currently locked out after repeated failures.
+	 * Identify the caller for rate limiting.
 	 *
-	 * @param string $fingerprint Client fingerprint.
+	 * Uses only the address of the actual connection. Forwarding headers can be
+	 * set to anything by the caller, which would reset the limit — and add a
+	 * database row — on every request.
+	 *
+	 * @return string
+	 */
+	protected function rate_limit_key() {
+		$ip = isset( $_SERVER['REMOTE_ADDR'] ) ? sanitize_text_field( wp_unslash( $_SERVER['REMOTE_ADDR'] ) ) : '';
+
+		return substr( hash_hmac( 'sha256', $ip, wp_salt( 'nonce' ) ), 0, 12 );
+	}
+
+	/**
+	 * Whether a caller is currently locked out after repeated failures.
+	 *
+	 * @param string $client Rate limit key.
 	 *
 	 * @return bool
 	 */
-	protected function is_locked_out( $fingerprint ) {
-		$count = (int) get_transient( 'devopiax_sync_auth_fail_' . $fingerprint );
+	protected function is_locked_out( $client ) {
+		$count = (int) get_transient( 'devopiax_sync_auth_fail_' . $client );
 
 		return $count >= self::MAX_AUTH_FAILURES;
 	}
@@ -196,12 +213,12 @@ class Devopiax_Sync_REST {
 	/**
 	 * Record a failed authentication attempt, extending the lockout window.
 	 *
-	 * @param string $fingerprint Client fingerprint.
+	 * @param string $client Rate limit key.
 	 *
 	 * @return void
 	 */
-	protected function register_auth_failure( $fingerprint ) {
-		$key   = 'devopiax_sync_auth_fail_' . $fingerprint;
+	protected function register_auth_failure( $client ) {
+		$key   = 'devopiax_sync_auth_fail_' . $client;
 		$count = (int) get_transient( $key );
 
 		set_transient( $key, $count + 1, self::AUTH_LOCKOUT_TTL );

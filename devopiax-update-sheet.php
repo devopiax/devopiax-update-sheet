@@ -3,7 +3,7 @@
  * Plugin Name:       Devopiax Update Sheet for WooCommerce
  * Plugin URI:        https://github.com/devopiax/devopiax-update-sheet
  * Description:       Enterprise-grade WooCommerce CSV product inventory synchronizer. Strictly updates existing products by ID/SKU, bumps timestamps, provides WP-CLI integration, REST API webhook triggers, and developer hooks.
- * Version:           1.1.3
+ * Version:           1.2.0
  * Author:            Devopiax
  * Author URI:        https://devopiax.com
  * Text Domain:       devopiax-update-sheet
@@ -14,7 +14,7 @@
  * Requires PHP:      7.4
  * Requires Plugins:  woocommerce
  * WC requires at least: 6.0
- * WC tested up to:   9.9
+ * WC tested up to:   11.4
  *
  * @package Devopiax_Sync
  *
@@ -42,7 +42,7 @@ defined( 'ABSPATH' ) || exit;
 | relocated (mu-plugins, symlinked repo checkout, etc.) without edits.
 */
 
-define( 'DEVOPIAX_SYNC_VERSION', '1.1.3' );
+define( 'DEVOPIAX_SYNC_VERSION', '1.2.0' );
 define( 'DEVOPIAX_SYNC_FILE', __FILE__ );
 define( 'DEVOPIAX_SYNC_BASENAME', plugin_basename( __FILE__ ) );
 define( 'DEVOPIAX_SYNC_PATH', plugin_dir_path( __FILE__ ) );
@@ -79,7 +79,7 @@ function devopiax_sync_has_funding() {
 		|| '' !== DEVOPIAX_SYNC_DONATE_URL;
 }
 
-/** Cross-process lock key. Shared by cron, REST, CLI and the admin trigger. */
+/** Option holding the run lock, and seconds without a sign of life before it expires. */
 define( 'DEVOPIAX_SYNC_LOCK_KEY', 'devopiax_sync_running' );
 define( 'DEVOPIAX_SYNC_LOCK_TTL', 15 * MINUTE_IN_SECONDS );
 
@@ -103,10 +103,14 @@ function devopiax_sync_load_files() {
 		'includes/class-devopiax-sync-engine.php',
 		'includes/class-devopiax-sync-cron.php',
 		'includes/class-devopiax-sync-rest.php',
-		'includes/class-devopiax-sync-admin.php',
-		'includes/class-devopiax-sync-dashboard-widget.php',
 		'includes/class-devopiax-sync.php',
 	);
+
+	// The admin screens are by far the largest files; visitors never need them.
+	if ( is_admin() ) {
+		$files[] = 'includes/class-devopiax-sync-admin.php';
+		$files[] = 'includes/class-devopiax-sync-dashboard-widget.php';
+	}
 
 	foreach ( $files as $file ) {
 		require_once DEVOPIAX_SYNC_PATH . $file;
@@ -232,7 +236,7 @@ function devopiax_sync_deactivate() {
 	devopiax_sync_load_files();
 
 	Devopiax_Sync_Cron::clear_schedules();
-	delete_transient( DEVOPIAX_SYNC_LOCK_KEY );
+	Devopiax_Sync_Engine::instance()->release_lock();
 
 	Devopiax_Sync_Logger::instance()->info( 'Plugin deactivated. Cron schedules cleared.' );
 }

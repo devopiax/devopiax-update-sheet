@@ -306,15 +306,15 @@ class Devopiax_Sync_Settings {
 		return wp_parse_args(
 			is_array( $stats ) ? $stats : array(),
 			array(
-				'timestamp'  => 0,
-				'duration'   => 0,
-				'rows'       => 0,
-				'updated'    => 0,
-				'skipped'    => 0,
-				'failed'     => 0,
-				'source'     => '',
-				'dry_run'    => false,
-				'error'      => '',
+				'timestamp' => 0,
+				'duration'  => 0,
+				'rows'      => 0,
+				'updated'   => 0,
+				'skipped'   => 0,
+				'failed'    => 0,
+				'source'    => '',
+				'dry_run'   => false,
+				'error'     => '',
 			)
 		);
 	}

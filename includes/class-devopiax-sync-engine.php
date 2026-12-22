@@ -44,6 +44,27 @@ class Devopiax_Sync_Engine {
 	protected $progress = null;
 
 	/**
+	 * Lock value written by this process, or '' when it holds no lock.
+	 *
+	 * @var string
+	 */
+	protected $lock_value = '';
+
+	/**
+	 * Temporary CSV file of the run in progress, or ''.
+	 *
+	 * @var string
+	 */
+	protected $temp_file = '';
+
+	/**
+	 * SKU => product ID lookups resolved ahead for the current batch.
+	 *
+	 * @var array
+	 */
+	protected $sku_ids = array();
+
+	/**
 	 * Retrieve the singleton instance.
 	 *
 	 * @return Devopiax_Sync_Engine
@@ -67,9 +88,44 @@ class Devopiax_Sync_Engine {
 	|----------------------------------------------------------------------
 	| Locking
 	|----------------------------------------------------------------------
-	| A transient lock is the pragmatic choice here: it works on every host,
-	| survives across PHP workers, and self-heals via TTL if a run fatals.
+	| The lock is a single row in the options table, written with queries the
+	| database resolves atomically, so two simultaneous triggers can never both
+	| win. A running sync renews it after every batch: a long run keeps it, and
+	| the lock of a killed process expires on its own after the TTL.
+	|
+	| Direct queries are deliberate — the options API caches values per request
+	| and would hide what other processes write.
 	*/
+
+	/**
+	 * Read the raw lock row.
+	 *
+	 * @return string|null Null when there is no lock.
+	 */
+	protected function read_lock() {
+		global $wpdb;
+
+		return $wpdb->get_var( // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+			$wpdb->prepare( "SELECT option_value FROM {$wpdb->options} WHERE option_name = %s", DEVOPIAX_SYNC_LOCK_KEY )
+		);
+	}
+
+	/**
+	 * Split a raw lock value into its parts.
+	 *
+	 * @param string|null $value Raw value: "started|renewed|owner".
+	 *
+	 * @return int[]|null Start and renewal timestamps, or null when absent or expired.
+	 */
+	protected function parse_lock( $value ) {
+		$parts = array_map( 'intval', explode( '|', (string) $value ) );
+
+		if ( count( $parts ) < 2 || $parts[1] + DEVOPIAX_SYNC_LOCK_TTL < time() ) {
+			return null;
+		}
+
+		return array( $parts[0], $parts[1] );
+	}
 
 	/**
 	 * Whether a sync is currently locked.
@@ -77,7 +133,7 @@ class Devopiax_Sync_Engine {
 	 * @return bool
 	 */
 	public function is_locked() {
-		return false !== get_transient( DEVOPIAX_SYNC_LOCK_KEY );
+		return null !== $this->parse_lock( $this->read_lock() );
 	}
 
 	/**
@@ -86,33 +142,152 @@ class Devopiax_Sync_Engine {
 	 * @return int Unix timestamp, or 0 when unlocked.
 	 */
 	public function lock_started_at() {
-		$value = get_transient( DEVOPIAX_SYNC_LOCK_KEY );
+		$lock = $this->parse_lock( $this->read_lock() );
 
-		return $value ? absint( $value ) : 0;
+		return $lock ? $lock[0] : 0;
 	}
 
 	/**
 	 * Acquire the run lock.
 	 *
+	 * @param bool $force Take the lock over even when another run holds it.
+	 *
 	 * @return bool False when another run already holds it.
 	 */
-	protected function acquire_lock() {
-		if ( $this->is_locked() ) {
+	protected function acquire_lock( $force = false ) {
+		global $wpdb;
+
+		$value   = time() . '|' . time() . '|' . wp_generate_password( 20, false );
+		$current = $this->read_lock();
+
+		if ( null === $current ) {
+			// INSERT IGNORE: exactly one of several simultaneous callers inserts the row.
+			$rows = $wpdb->query( // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+				$wpdb->prepare(
+					"INSERT IGNORE INTO {$wpdb->options} (option_name, option_value, autoload) VALUES (%s, %s, 'no')",
+					DEVOPIAX_SYNC_LOCK_KEY,
+					$value
+				)
+			);
+		} elseif ( $force || null === $this->parse_lock( $current ) ) {
+			// Replace the value only if it is still the one just read.
+			$rows = $this->swap_lock( $current, $value );
+		} else {
+			$rows = 0;
+		}
+
+		if ( 1 !== $rows ) {
 			return false;
 		}
 
-		set_transient( DEVOPIAX_SYNC_LOCK_KEY, time(), DEVOPIAX_SYNC_LOCK_TTL );
+		$this->lock_value = $value;
+
+		// Runs even after a fatal error, so a crashed run does not block the next one.
+		add_action( 'shutdown', array( $this, 'handle_shutdown' ), 0 );
 
 		return true;
 	}
 
 	/**
-	 * Release the run lock.
+	 * Replace the lock value, provided it has not changed in the meantime.
+	 *
+	 * @param string $from Expected current value.
+	 * @param string $to   New value.
+	 *
+	 * @return int|false Rows changed, or false on a database error.
+	 */
+	protected function swap_lock( $from, $to ) {
+		global $wpdb;
+
+		return $wpdb->update( // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+			$wpdb->options,
+			array( 'option_value' => $to ),
+			array(
+				'option_name'  => DEVOPIAX_SYNC_LOCK_KEY,
+				'option_value' => $from,
+			)
+		);
+	}
+
+	/**
+	 * Renew the lock during a long run, and stop if it is no longer ours.
+	 *
+	 * Losing the lock means it was released by hand or taken over with --force.
+	 * Carrying on would mean two runs writing the same products.
+	 *
+	 * @throws RuntimeException When the lock was released or taken over.
+	 *
+	 * @return void
+	 */
+	protected function renew_lock() {
+		$parts = explode( '|', $this->lock_value );
+
+		// Every ten seconds is plenty against a TTL of minutes.
+		if ( 3 !== count( $parts ) || time() - (int) $parts[1] < 10 ) {
+			return;
+		}
+
+		$value = $parts[0] . '|' . time() . '|' . $parts[2];
+
+		if ( 0 === $this->swap_lock( $this->lock_value, $value ) ) {
+			throw new RuntimeException( esc_html__( 'The run was stopped because its lock was released or taken over by another run.', 'devopiax-update-sheet' ) );
+		}
+
+		$this->lock_value = $value;
+	}
+
+	/**
+	 * Release the run lock, whoever holds it.
 	 *
 	 * @return void
 	 */
 	public function release_lock() {
-		delete_transient( DEVOPIAX_SYNC_LOCK_KEY );
+		global $wpdb;
+
+		$wpdb->delete( $wpdb->options, array( 'option_name' => DEVOPIAX_SYNC_LOCK_KEY ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+		$this->lock_value = '';
+	}
+
+	/**
+	 * Release the lock and delete the temporary file of this process's own run.
+	 *
+	 * @return void
+	 */
+	protected function clean_up() {
+		global $wpdb;
+
+		if ( '' !== $this->temp_file && file_exists( $this->temp_file ) ) {
+			@unlink( $this->temp_file ); // phpcs:ignore
+		}
+
+		if ( '' !== $this->lock_value ) {
+			$wpdb->delete( // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+				$wpdb->options,
+				array(
+					'option_name'  => DEVOPIAX_SYNC_LOCK_KEY,
+					'option_value' => $this->lock_value,
+				)
+			);
+		}
+
+		$this->temp_file  = '';
+		$this->lock_value = '';
+		$this->sku_ids    = array();
+
+		remove_action( 'shutdown', array( $this, 'handle_shutdown' ), 0 );
+	}
+
+	/**
+	 * Clean up after a run that ended in a fatal error or an exit.
+	 *
+	 * @return void
+	 */
+	public function handle_shutdown() {
+		$error = error_get_last();
+		$fatal = $error && in_array( $error['type'], array( E_ERROR, E_PARSE, E_COMPILE_ERROR, E_RECOVERABLE_ERROR ), true );
+
+		$this->logger->error( 'Run ended unexpectedly' . ( $fatal ? ': ' . $error['message'] : '.' ) );
+		$this->clean_up();
 	}
 
 	/**
@@ -145,11 +320,6 @@ class Devopiax_Sync_Engine {
 	 * }
 	 *
 	 * @return array|WP_Error Statistics array on success.
-	 *
-	 * @throws RuntimeException When the CSV download fails (network error or
-	 *                          invalid response). Never propagates to the
-	 *                          caller — the internal try/catch converts it
-	 *                          to a WP_Error before this method returns.
 	 */
 	public function run( $args = array() ) {
 		$args = wp_parse_args(
@@ -175,7 +345,7 @@ class Devopiax_Sync_Engine {
 			return $error;
 		}
 
-		if ( ! $args['force'] && ! $this->acquire_lock() ) {
+		if ( ! $this->acquire_lock( (bool) $args['force'] ) ) {
 			$started = $this->lock_started_at();
 			$error   = new WP_Error(
 				'devopiax_sync_locked',
@@ -190,11 +360,26 @@ class Devopiax_Sync_Engine {
 			return $error;
 		}
 
-		if ( $args['force'] ) {
-			// Take ownership of the lock so a forced run is still exclusive.
-			set_transient( DEVOPIAX_SYNC_LOCK_KEY, time(), DEVOPIAX_SYNC_LOCK_TTL );
+		try {
+			return $this->execute( $url, $args );
+		} finally {
+			$this->clean_up();
+			$this->logger->close();
 		}
+	}
 
+	/**
+	 * Download and process the feed. The caller holds the lock.
+	 *
+	 * @param string $url  CSV URL.
+	 * @param array  $args Resolved run arguments.
+	 *
+	 * @return array|WP_Error Statistics array on success.
+	 *
+	 * @throws RuntimeException When the CSV download fails. Never reaches the
+	 *                          caller — it is converted to a WP_Error below.
+	 */
+	protected function execute( $url, array $args ) {
 		$this->raise_limits();
 
 		$started_at  = microtime( true );
@@ -208,7 +393,7 @@ class Devopiax_Sync_Engine {
 			'source'    => $args['source'],
 			'dry_run'   => (bool) $args['dry_run'],
 			'error'     => '',
-			'url'       => $url,
+			'url'       => $this->redact_url( $url ),
 		);
 
 		$this->logger->info(
@@ -216,22 +401,20 @@ class Devopiax_Sync_Engine {
 				'=== Sync started (source: %1$s%2$s) — %3$s',
 				$args['source'],
 				$args['dry_run'] ? ', dry-run' : '',
-				$url
+				$this->stats['url']
 			)
 		);
 
-		/**
-		 * Fires immediately before a synchronisation begins.
-		 *
-		 * @since 1.0.0
-		 *
-		 * @param array $args Resolved run arguments.
-		 */
-		do_action( 'devopiax_sync_before_process', $args );
-
-		$result = null;
-
 		try {
+			/**
+			 * Fires immediately before a synchronisation begins.
+			 *
+			 * @since 1.0.0
+			 *
+			 * @param array $args Resolved run arguments.
+			 */
+			do_action( 'devopiax_sync_before_process', $args );
+
 			$file = $this->download( $url, (int) Devopiax_Sync_Settings::get( 'request_timeout', 60 ) );
 
 			if ( is_wp_error( $file ) ) {
@@ -239,15 +422,18 @@ class Devopiax_Sync_Engine {
 			}
 
 			$result = $this->process_file( $file, $args );
-
-			// Temp file is ours; always clean it up.
-			if ( file_exists( $file ) ) {
-				@unlink( $file ); // phpcs:ignore
-			}
-		} catch ( Exception $e ) {
-			$this->stats['error'] = $e->getMessage();
-			$this->logger->error( 'Fatal: ' . $e->getMessage() );
+		} catch ( Throwable $e ) {
 			$result = new WP_Error( 'devopiax_sync_failed', $e->getMessage() );
+		}
+
+		if ( is_wp_error( $result ) ) {
+			$this->stats['error'] = $result->get_error_message();
+			$this->logger->error( 'Fatal: ' . $this->stats['error'] );
+		}
+
+		if ( $this->stats['updated'] > 0 && ! $args['dry_run'] ) {
+			// Once per run: tells WooCommerce that cached product queries are out of date.
+			WC_Cache_Helper::get_transient_version( 'product', true );
 		}
 
 		$this->stats['duration'] = round( microtime( true ) - $started_at, 3 );
@@ -274,14 +460,21 @@ class Devopiax_Sync_Engine {
 		 */
 		do_action( 'devopiax_sync_after_process', $this->stats );
 
-		$this->release_lock();
-		$this->logger->close();
+		return is_wp_error( $result ) ? $result : $this->stats;
+	}
 
-		if ( is_wp_error( $result ) ) {
-			return $result;
-		}
-
-		return $this->stats;
+	/**
+	 * Hide query values in a URL before it is logged or stored.
+	 *
+	 * Feed URLs often carry an access key there, and the log is a plain file
+	 * that not every web server keeps private.
+	 *
+	 * @param string $url Feed URL.
+	 *
+	 * @return string
+	 */
+	protected function redact_url( $url ) {
+		return preg_replace( '/([?&][^=&\#]*=)[^&\#]*/', '$1***', $url );
 	}
 
 	/**
@@ -290,23 +483,29 @@ class Devopiax_Sync_Engine {
 	 * @return void
 	 */
 	protected function raise_limits() {
-		if ( function_exists( 'wp_raise_memory_limit' ) ) {
-			wp_raise_memory_limit( 'admin' );
+		wp_raise_memory_limit( 'admin' );
+
+		/**
+		 * Filter the memory limit a run asks for.
+		 *
+		 * Only ever raises the limit: a higher or unlimited one is left alone.
+		 *
+		 * @since 1.0.0
+		 *
+		 * @param string $limit Shorthand size. Default '512M'.
+		 */
+		$limit   = apply_filters( 'devopiax_sync_memory_limit', '512M' );
+		$wanted  = wp_convert_hr_to_bytes( $limit );
+		$current = wp_convert_hr_to_bytes( ini_get( 'memory_limit' ) );
+
+		if ( $current > 0 && ( $wanted < 0 || $wanted > $current ) ) {
+			@ini_set( 'memory_limit', $limit ); // phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged, WordPress.PHP.IniSet.Risky, WordPress.PHP.IniSet.memory_limit_Disallowed
 		}
 
-		// phpcs:disable WordPress.PHP.NoSilencedErrors.Discouraged, WordPress.PHP.IniSet.Risky, WordPress.PHP.IniSet.memory_limit_Disallowed
-		@ini_set( 'memory_limit', apply_filters( 'devopiax_sync_memory_limit', '512M' ) );
+		wc_set_time_limit( 0 );
 
-		if ( function_exists( 'set_time_limit' ) && false === strpos( ini_get( 'disable_functions' ), 'set_time_limit' ) ) {
-			@set_time_limit( 0 );
-		}
-
-		@ini_set( 'auto_detect_line_endings', '1' );
-		// phpcs:enable
-
-		if ( function_exists( 'wc_set_time_limit' ) ) {
-			wc_set_time_limit( 0 );
-		}
+		// Webhook callers and browsers may give up waiting; the run should still finish.
+		ignore_user_abort( true );
 	}
 
 	/*
@@ -316,13 +515,11 @@ class Devopiax_Sync_Engine {
 	*/
 
 	/**
-	 * Download the CSV to a temporary file and normalise its line breaks.
+	 * Download the CSV to a temporary file.
 	 *
-	 * The response is capped in bytes (default 100 MB, filterable) so a
-	 * misconfigured or hostile feed URL cannot exhaust memory or fill the
-	 * disk on a shared-hosting box. WordPress's HTTP transport enforces the
-	 * cap while streaming, not after the fact, so an oversized response never
-	 * fully lands in memory.
+	 * The response is streamed straight to disk, so memory use does not depend
+	 * on the feed's size. It is also capped in bytes (default 100 MB,
+	 * filterable) so a misconfigured or hostile feed URL cannot fill the disk.
 	 *
 	 * @param string $url     Remote CSV URL.
 	 * @param int    $timeout Request timeout in seconds.
@@ -330,7 +527,21 @@ class Devopiax_Sync_Engine {
 	 * @return string|WP_Error Absolute temp file path.
 	 */
 	protected function download( $url, $timeout = 60 ) {
-		$this->logger->debug( 'Downloading CSV: ' . $url );
+		$this->logger->debug( 'Downloading CSV: ' . $this->redact_url( $url ) );
+
+		// WordPress only loads this file in the admin; cron and REST runs need it too.
+		if ( ! function_exists( 'wp_tempnam' ) ) {
+			require_once ABSPATH . 'wp-admin/includes/file.php';
+		}
+
+		$file = wp_tempnam( 'devopiax-sync-' );
+
+		if ( ! $file ) {
+			return new WP_Error( 'devopiax_sync_tempfile', __( 'Unable to create a temporary file.', 'devopiax-update-sheet' ) );
+		}
+
+		// From here on clean_up() deletes the file, however the run ends.
+		$this->temp_file = $file;
 
 		/**
 		 * Filter the maximum accepted response size, in bytes.
@@ -341,29 +552,34 @@ class Devopiax_Sync_Engine {
 		 */
 		$max_bytes = (int) apply_filters( 'devopiax_sync_max_download_bytes', 100 * MB_IN_BYTES );
 
-		$response = wp_remote_get(
-			$url,
-			/**
-			 * Filter the HTTP arguments used to fetch the CSV.
-			 *
-			 * @since 1.0.0
-			 *
-			 * @param array  $args HTTP arguments.
-			 * @param string $url  Target URL.
-			 */
-			apply_filters(
-				'devopiax_sync_request_args',
-				array(
-					'timeout'             => max( 5, (int) $timeout ),
-					'redirection'         => 5,
-					'sslverify'           => true,
-					'limit_response_size' => $max_bytes,
-					'user-agent'          => 'DevopiaxSync/' . DEVOPIAX_SYNC_VERSION . '; ' . home_url( '/' ),
-					'headers'             => array( 'Accept' => 'text/csv, text/plain, */*' ),
-				),
-				$url
-			)
+		$request = array(
+			'timeout'             => max( 5, (int) $timeout ),
+			'redirection'         => 5,
+			'sslverify'           => true,
+			'limit_response_size' => $max_bytes,
+			'user-agent'          => 'DevopiaxSync/' . DEVOPIAX_SYNC_VERSION . '; ' . home_url( '/' ),
+			'headers'             => array( 'Accept' => 'text/csv, text/plain, */*' ),
 		);
+
+		if ( ! function_exists( 'curl_init' ) ) {
+			// Without cURL, WordPress does not decompress a response streamed to a file.
+			$request['headers']['Accept-Encoding'] = 'identity';
+		}
+
+		/**
+		 * Filter the HTTP arguments used to fetch the CSV.
+		 *
+		 * @since 1.0.0
+		 *
+		 * @param array  $request HTTP arguments.
+		 * @param string $url     Target URL.
+		 */
+		$request = apply_filters( 'devopiax_sync_request_args', $request, $url );
+
+		$request['stream']   = true;
+		$request['filename'] = $file;
+
+		$response = wp_remote_get( $url, $request );
 
 		if ( is_wp_error( $response ) ) {
 			return new WP_Error(
@@ -389,16 +605,26 @@ class Devopiax_Sync_Engine {
 			);
 		}
 
+		// Code that answers the request through pre_http_request returns a body instead of a file.
 		$body = wp_remote_retrieve_body( $response );
 
-		if ( '' === trim( (string) $body ) ) {
+		if ( '' !== $body && false === file_put_contents( $file, $body ) ) { // phpcs:ignore WordPress.WP.AlternativeFunctions
+			return new WP_Error( 'devopiax_sync_write', __( 'Unable to write the temporary CSV file.', 'devopiax-update-sheet' ) );
+		}
+
+		unset( $body );
+		clearstatcache( true, $file );
+
+		$size = (int) filesize( $file );
+
+		if ( 0 === $size ) {
 			return new WP_Error( 'devopiax_sync_empty', __( 'The downloaded CSV is empty.', 'devopiax-update-sheet' ) );
 		}
 
 		// A response landing exactly on the cap almost certainly means the feed
 		// is larger and was cut off mid-row. Fail loudly rather than sync a
 		// truncated file silently.
-		if ( strlen( $body ) >= $max_bytes ) {
+		if ( $size >= $max_bytes ) {
 			return new WP_Error(
 				'devopiax_sync_too_large',
 				sprintf(
@@ -409,31 +635,79 @@ class Devopiax_Sync_Engine {
 			);
 		}
 
-		// Strip a UTF-8 BOM, which would otherwise corrupt the first header cell.
-		$body = preg_replace( '/^\xEF\xBB\xBF/', '', $body );
+		$this->convert_lone_cr( $file );
 
-		// Normalise CRLF and lone CR to LF so fgetcsv behaves identically everywhere.
-		$body = str_replace( array( "\r\n", "\r" ), "\n", $body );
-
-		$file = wp_tempnam( 'devopiax-sync-' );
-
-		if ( ! $file ) {
-			return new WP_Error( 'devopiax_sync_tempfile', __( 'Unable to create a temporary file.', 'devopiax-update-sheet' ) );
-		}
-
-		if ( false === file_put_contents( $file, $body ) ) { // phpcs:ignore
-			return new WP_Error( 'devopiax_sync_write', __( 'Unable to write the temporary CSV file.', 'devopiax-update-sheet' ) );
-		}
-
-		unset( $body );
-
-		$this->logger->debug( 'CSV cached at ' . $file . ' (' . size_format( filesize( $file ) ) . ').' );
+		$this->logger->debug( 'CSV cached at ' . $file . ' (' . size_format( $size ) . ').' );
 
 		return $file;
 	}
 
 	/**
-	 * Stream the CSV file row by row.
+	 * Rewrite a file whose rows end in a bare CR (classic Mac) to use LF.
+	 *
+	 * PHP's CSV reader handles LF and CRLF but would read such a file as one row.
+	 *
+	 * @param string $file Absolute path.
+	 *
+	 * @return void
+	 */
+	protected function convert_lone_cr( $file ) {
+		// phpcs:disable WordPress.WP.AlternativeFunctions
+		$sample = (string) file_get_contents( $file, false, null, 0, 65536 );
+
+		if ( false !== strpos( $sample, "\r" ) && false === strpos( $sample, "\n" ) ) {
+			file_put_contents( $file, str_replace( "\r", "\n", file_get_contents( $file ) ) );
+		}
+		// phpcs:enable
+	}
+
+	/**
+	 * Open the CSV and position it on the header row.
+	 *
+	 * @param string $file Absolute path.
+	 *
+	 * @return resource|false
+	 */
+	protected function open_csv( $file ) {
+		$handle = fopen( $file, 'r' ); // phpcs:ignore
+
+		// Skip a UTF-8 BOM, which would otherwise corrupt the first header cell.
+		if ( false !== $handle && "\xEF\xBB\xBF" !== fread( $handle, 3 ) ) { // phpcs:ignore
+			rewind( $handle );
+		}
+
+		return $handle;
+	}
+
+	/**
+	 * Build a reader that returns the next CSV row of a handle.
+	 *
+	 * @return callable Receives a file handle; returns an array, or false at the end.
+	 */
+	protected function csv_reader() {
+		$delimiter = Devopiax_Sync_Settings::get( 'csv_delimiter', ',' );
+		$enclosure = Devopiax_Sync_Settings::get( 'csv_enclosure', '"' );
+
+		/**
+		 * Filter the CSV escape character.
+		 *
+		 * Empty by default, as in standard CSV, where a quote is escaped by
+		 * doubling it. PHP's own default, a backslash, makes a cell ending in a
+		 * backslash swallow the rows after it.
+		 *
+		 * @since 1.2.0
+		 *
+		 * @param string $escape A single character, or '' for none.
+		 */
+		$escape = (string) apply_filters( 'devopiax_sync_csv_escape', '' );
+
+		return static function ( $handle ) use ( $delimiter, $enclosure, $escape ) {
+			return fgetcsv( $handle, 0, $delimiter, $enclosure, $escape );
+		};
+	}
+
+	/**
+	 * Stream the CSV file, handing it on in batches.
 	 *
 	 * @param string $file Absolute path to the CSV.
 	 * @param array  $args Run arguments.
@@ -441,16 +715,14 @@ class Devopiax_Sync_Engine {
 	 * @return true|WP_Error
 	 */
 	protected function process_file( $file, array $args ) {
-		$delimiter = Devopiax_Sync_Settings::get( 'csv_delimiter', ',' );
-		$enclosure = Devopiax_Sync_Settings::get( 'csv_enclosure', '"' );
-
-		$handle = fopen( $file, 'r' ); // phpcs:ignore
+		$read   = $this->csv_reader();
+		$handle = $this->open_csv( $file );
 
 		if ( false === $handle ) {
 			return new WP_Error( 'devopiax_sync_read', __( 'Unable to read the temporary CSV file.', 'devopiax-update-sheet' ) );
 		}
 
-		$header = fgetcsv( $handle, 0, $delimiter, $enclosure );
+		$header = $read( $handle );
 
 		if ( ! is_array( $header ) || empty( $header ) ) {
 			fclose( $handle ); // phpcs:ignore
@@ -468,37 +740,227 @@ class Devopiax_Sync_Engine {
 
 		$this->logger->debug( 'CSV columns: ' . implode( ', ', $header ) );
 
-		$total = $this->count_rows( $file );
-		$map   = Devopiax_Sync_Settings::column_map();
+		$map = Devopiax_Sync_Settings::column_map();
 
-		$line = 1;
+		// Without an ID or SKU column no row can ever match: wrong delimiter,
+		// wrong mapping, or a login page where the CSV should be.
+		if ( ! array_intersect( array( $map['id'] ?? 'id', $map['sku'] ?? 'sku' ), array_filter( $header, 'strlen' ) ) ) {
+			fclose( $handle ); // phpcs:ignore
 
-		while ( false !== ( $row = fgetcsv( $handle, 0, $delimiter, $enclosure ) ) ) { // phpcs:ignore
+			return new WP_Error(
+				'devopiax_sync_columns',
+				sprintf(
+					/* translators: %s: comma-separated column names. */
+					__( 'The CSV has neither the ID nor the SKU column that is set under Column mapping, so no row can match. Check the mapping, the delimiter and the feed URL. Columns found: %s', 'devopiax-update-sheet' ),
+					wp_html_excerpt( implode( ', ', $header ), 200, '…' )
+				)
+			);
+		}
+
+		// Counting means reading the file twice, so only do it when someone is watching.
+		$total = $this->progress ? $this->count_rows( $file ) : 0;
+
+		/**
+		 * Filter how many rows are looked up and processed together.
+		 *
+		 * @since 1.2.0
+		 *
+		 * @param int $rows Default 200.
+		 */
+		$batch_size = max( 1, (int) apply_filters( 'devopiax_sync_batch_size', 200 ) );
+		$batch      = array();
+		$line       = 1;
+
+		while ( false !== ( $row = $read( $handle ) ) ) { // phpcs:ignore
 			++$line;
 
 			// Skip blank lines emitted by trailing newlines.
-			if ( null === $row || ( 1 === count( $row ) && ( null === $row[0] || '' === trim( (string) $row[0] ) ) ) ) {
+			if ( null === $row || ( 1 === count( $row ) && '' === trim( (string) $row[0] ) ) ) {
 				continue;
 			}
 
-			++$this->stats['rows'];
+			$batch[ $line ] = $this->combine( $header, $row );
 
-			$assoc  = $this->combine( $header, $row );
-			$result = $this->process_row( $assoc, $map, $line, $args );
-
-			if ( is_callable( $this->progress ) ) {
-				call_user_func( $this->progress, $this->stats['rows'], $total, $result );
+			if ( count( $batch ) >= $batch_size ) {
+				$this->process_batch( $batch, $map, $args, $total );
+				$batch = array();
 			}
+		}
 
-			// Keep memory flat on very large files.
-			if ( 0 === $this->stats['rows'] % 200 ) {
-				$this->free_memory();
-			}
+		if ( $batch ) {
+			$this->process_batch( $batch, $map, $args, $total );
 		}
 
 		fclose( $handle ); // phpcs:ignore
 
 		return true;
+	}
+
+	/**
+	 * Process a batch of rows.
+	 *
+	 * @param array $batch Line number => associative CSV row.
+	 * @param array $map   Column mapping.
+	 * @param array $args  Run arguments.
+	 * @param int   $total Total number of rows, 0 when unknown.
+	 *
+	 * @return void
+	 */
+	protected function process_batch( array $batch, array $map, array $args, $total ) {
+		$this->prime_batch( $batch, $map );
+
+		foreach ( $batch as $line => $row ) {
+			$this->renew_lock();
+
+			++$this->stats['rows'];
+
+			$result = $this->process_row( $row, $map, $line, $args );
+
+			if ( $this->progress ) {
+				call_user_func( $this->progress, $this->stats['rows'], $total, $result );
+			}
+		}
+
+		// Keep memory flat on very large files.
+		$this->free_memory();
+	}
+
+	/**
+	 * Load everything a batch needs with a handful of queries.
+	 *
+	 * Row by row, WooCommerce needs one query to find a SKU and several more to
+	 * load the product. Doing it per batch fills the same caches, so the code
+	 * that follows is unchanged and simply finds the data already there.
+	 *
+	 * @param array $batch Line number => associative CSV row.
+	 * @param array $map   Column mapping.
+	 *
+	 * @return void
+	 */
+	protected function prime_batch( array $batch, array $map ) {
+		$identifiers = array();
+		$ids         = array();
+		$skus        = array();
+
+		foreach ( $batch as $row ) {
+			$identifier    = $this->extract_identifier( $row, $map );
+			$identifiers[] = $identifier;
+
+			if ( is_numeric( $identifier['id'] ) ) {
+				$ids[] = absint( $identifier['id'] );
+			}
+		}
+
+		$this->prime_products( $ids );
+
+		foreach ( $identifiers as $identifier ) {
+			if ( '' !== $identifier['sku'] && ! $this->match_id( $identifier['id'] ) ) {
+				$skus[] = $identifier['sku'];
+			}
+		}
+
+		$this->sku_ids = $this->find_skus( array_values( array_unique( $skus ) ) );
+
+		$this->prime_products( $this->sku_ids );
+	}
+
+	/**
+	 * Load posts, meta and terms of several products, and of their parents.
+	 *
+	 * @param int[] $ids Product or variation IDs.
+	 *
+	 * @return void
+	 */
+	protected function prime_products( array $ids ) {
+		$ids = array_unique( array_filter( $ids ) );
+
+		if ( ! $ids ) {
+			return;
+		}
+
+		_prime_post_caches( $ids );
+
+		$parents = array();
+
+		foreach ( $ids as $id ) {
+			if ( 'product_variation' === get_post_type( $id ) ) {
+				$parents[] = wp_get_post_parent_id( $id );
+			}
+		}
+
+		$parents = array_unique( array_filter( $parents ) );
+
+		if ( $parents ) {
+			_prime_post_caches( $parents );
+		}
+	}
+
+	/**
+	 * Look up several SKUs at once.
+	 *
+	 * Gives the same answer as wc_get_product_id_by_sku(). A SKU this method
+	 * cannot be certain about is left out, and is then looked up individually.
+	 *
+	 * @param string[] $skus Unique SKUs.
+	 *
+	 * @return int[] SKU => product ID, 0 when there is no such product.
+	 */
+	protected function find_skus( array $skus ) {
+		global $wpdb;
+
+		// Another plugin decides how SKUs resolve: leave every lookup to WooCommerce.
+		if ( ! $skus || has_filter( 'woocommerce_get_product_id_by_sku' ) ) {
+			return array();
+		}
+
+		$placeholders = implode( ', ', array_fill( 0, count( $skus ), '%s' ) );
+
+		// phpcs:disable WordPress.DB.DirectDatabaseQuery, WordPress.DB.PreparedSQL, WordPress.DB.PreparedSQLPlaceholders
+		$rows = $wpdb->get_results(
+			$wpdb->prepare(
+				"SELECT posts.ID, lookup.sku
+				FROM {$wpdb->posts} AS posts
+				INNER JOIN {$wpdb->wc_product_meta_lookup} AS lookup ON posts.ID = lookup.product_id
+				WHERE posts.post_type IN ( 'product', 'product_variation' )
+				AND posts.post_status != 'trash'
+				AND lookup.sku IN ( {$placeholders} )
+				ORDER BY posts.ID DESC",
+				$skus
+			)
+		);
+		// phpcs:enable
+
+		if ( ! is_array( $rows ) || $wpdb->last_error ) {
+			return array();
+		}
+
+		/*
+		 * The database compares SKUs by its collation: always ignoring case, and
+		 * usually accents too. Only case can be reproduced safely here, so as soon
+		 * as other characters are involved, "not found" is no longer certain.
+		 */
+		$plain   = '/^[\x21-\x7E]+( +[\x21-\x7E]+)*$/D';
+		$certain = true;
+		$by_sku  = array();
+
+		foreach ( $rows as $row ) {
+			$by_sku[ strtolower( $row->sku ) ] = (int) $row->ID;
+			$certain                           = $certain && preg_match( $plain, $row->sku );
+		}
+
+		$found = array();
+
+		foreach ( $skus as $sku ) {
+			$key = strtolower( $sku );
+
+			if ( isset( $by_sku[ $key ] ) ) {
+				$found[ $sku ] = $by_sku[ $key ];
+			} elseif ( $certain && preg_match( $plain, $sku ) ) {
+				$found[ $sku ] = 0;
+			}
+		}
+
+		return $found;
 	}
 
 	/**
@@ -509,18 +971,16 @@ class Devopiax_Sync_Engine {
 	 * @return int
 	 */
 	protected function count_rows( $file ) {
-		$delimiter = Devopiax_Sync_Settings::get( 'csv_delimiter', ',' );
-		$enclosure = Devopiax_Sync_Settings::get( 'csv_enclosure', '"' );
-
+		$read   = $this->csv_reader();
+		$handle = $this->open_csv( $file );
 		$count  = 0;
-		$handle = fopen( $file, 'r' ); // phpcs:ignore
 
 		if ( false === $handle ) {
 			return 0;
 		}
 
-		// fgetcsv (not fgets) so a quoted, multi-line cell counts as one row, not several.
-		while ( false !== fgetcsv( $handle, 0, $delimiter, $enclosure ) ) {
+		// A CSV read, not a line count, so a quoted multi-line cell counts as one row.
+		while ( false !== $read( $handle ) ) {
 			++$count;
 		}
 
@@ -547,8 +1007,10 @@ class Devopiax_Sync_Engine {
 				continue;
 			}
 
-			$value           = isset( $row[ $index ] ) ? $row[ $index ] : '';
-			$assoc[ $column ] = is_string( $value ) ? trim( $value ) : $value;
+			$value = isset( $row[ $index ] ) ? trim( $row[ $index ] ) : '';
+
+			// Multi-line cells: use LF whatever the feed uses.
+			$assoc[ $column ] = false === strpos( $value, "\r" ) ? $value : str_replace( array( "\r\n", "\r" ), "\n", $value );
 		}
 
 		return $assoc;
@@ -680,7 +1142,7 @@ class Devopiax_Sync_Engine {
 		try {
 			$product->set_props( $data );
 			$product->save();
-		} catch ( Exception $e ) {
+		} catch ( Throwable $e ) {
 			++$this->stats['failed'];
 			$this->logger->error( sprintf( 'Line %1$d: failed to save #%2$d — %3$s', $line, $product_id, $e->getMessage() ) );
 
@@ -754,20 +1216,11 @@ class Devopiax_Sync_Engine {
 	 * @return int 0 when nothing matches.
 	 */
 	protected function resolve_product_id( $id, $sku ) {
-		$product_id = 0;
-
-		if ( '' !== $id && is_numeric( $id ) ) {
-			$candidate = absint( $id );
-			$post_type = $candidate ? get_post_type( $candidate ) : '';
-
-			if ( in_array( $post_type, array( 'product', 'product_variation' ), true )
-				&& 'trash' !== get_post_status( $candidate ) ) {
-				$product_id = $candidate;
-			}
-		}
+		$product_id = $this->match_id( $id );
 
 		if ( ! $product_id && '' !== $sku ) {
-			$product_id = (int) wc_get_product_id_by_sku( $sku );
+			// The batch lookup normally has the answer already.
+			$product_id = isset( $this->sku_ids[ $sku ] ) ? $this->sku_ids[ $sku ] : (int) wc_get_product_id_by_sku( $sku );
 		}
 
 		/**
@@ -782,6 +1235,25 @@ class Devopiax_Sync_Engine {
 		 * @param string $sku        Raw SKU column value.
 		 */
 		return (int) apply_filters( 'devopiax_sync_resolve_product_id', $product_id, $id, $sku );
+	}
+
+	/**
+	 * Validate a candidate product ID.
+	 *
+	 * @param string $id Raw ID column value.
+	 *
+	 * @return int The ID, or 0 when it is not an existing, untrashed product.
+	 */
+	protected function match_id( $id ) {
+		$id = is_numeric( $id ) ? absint( $id ) : 0;
+
+		if ( ! $id
+			|| ! in_array( get_post_type( $id ), array( 'product', 'product_variation' ), true )
+			|| 'trash' === get_post_status( $id ) ) {
+			return 0;
+		}
+
+		return $id;
 	}
 
 	/**
@@ -812,7 +1284,8 @@ class Devopiax_Sync_Engine {
 		};
 
 		// --- Name -----------------------------------------------------------
-		if ( Devopiax_Sync_Settings::is_enabled( 'update_name' ) && $has( 'name' ) ) {
+		// WooCommerce always generates a variation's name from its parent and attributes.
+		if ( Devopiax_Sync_Settings::is_enabled( 'update_name' ) && $has( 'name' ) && ! $product->is_type( 'variation' ) ) {
 			$name = wp_strip_all_tags( (string) $val( 'name' ) );
 
 			if ( '' !== $name ) {
@@ -841,8 +1314,8 @@ class Devopiax_Sync_Engine {
 
 			if ( $has( 'sale_price' ) ) {
 				// An explicitly empty sale price column clears the sale.
-				$sale                = wc_format_decimal( $val( 'sale_price' ) );
-				$data['sale_price']  = '' === $sale ? '' : $sale;
+				$sale               = wc_format_decimal( $val( 'sale_price' ) );
+				$data['sale_price'] = '' === $sale ? '' : $sale;
 			}
 		}
 
@@ -862,8 +1335,9 @@ class Devopiax_Sync_Engine {
 				if ( '' !== $quantity && is_numeric( $quantity ) ) {
 					$data['stock_quantity'] = wc_stock_amount( $quantity );
 
-					// A quantity is meaningless unless stock management is on.
-					if ( ! isset( $data['manage_stock'] ) && ! $product->get_manage_stock() ) {
+					// A quantity is meaningless unless stock management is on. The 'edit'
+					// context matters: otherwise a variation reports its parent's setting.
+					if ( ! isset( $data['manage_stock'] ) && ! $product->get_manage_stock( 'edit' ) ) {
 						$data['manage_stock'] = true;
 					}
 				}
@@ -899,6 +1373,19 @@ class Devopiax_Sync_Engine {
 	 * @return bool
 	 */
 	protected function has_changes( $product, array $data ) {
+		// WooCommerce discards a quantity while stock is not managed, and derives the
+		// stock status from the quantity while it is. Comparing the discarded value
+		// would report the product as changed on every run.
+		$manages = isset( $data['manage_stock'] ) ? $data['manage_stock'] : $product->get_manage_stock( 'edit' );
+
+		if ( ! $manages ) {
+			unset( $data['stock_quantity'] );
+		}
+
+		if ( $manages || 'parent' === $product->get_manage_stock() ) {
+			unset( $data['stock_status'] );
+		}
+
 		foreach ( $data as $property => $value ) {
 			$getter = 'get_' . $property;
 
@@ -922,7 +1409,8 @@ class Devopiax_Sync_Engine {
 				continue;
 			}
 
-			if ( (string) $current !== (string) $value ) {
+			// WordPress may store "&" as "&amp;", depending on who saves.
+			if ( html_entity_decode( (string) $current, ENT_QUOTES, 'UTF-8' ) !== html_entity_decode( (string) $value, ENT_QUOTES, 'UTF-8' ) ) {
 				return true;
 			}
 		}
@@ -965,11 +1453,9 @@ class Devopiax_Sync_Engine {
 			return;
 		}
 
+		// WooCommerce cleared its own caches when the product was saved a moment ago,
+		// and none of them holds the publish date.
 		clean_post_cache( $product_id );
-
-		if ( function_exists( 'wc_delete_product_transients' ) ) {
-			wc_delete_product_transients( $product_id );
-		}
 
 		/**
 		 * Fires after a product's publish timestamps have been bumped.
@@ -1030,18 +1516,18 @@ class Devopiax_Sync_Engine {
 		$value = str_replace( array( ' ', '-', '_' ), '', $value );
 
 		$aliases = array(
-			'instock'      => 'instock',
-			'in'           => 'instock',
-			'available'    => 'instock',
-			'yes'          => 'instock',
-			'1'            => 'instock',
-			'outofstock'   => 'outofstock',
-			'out'          => 'outofstock',
-			'unavailable'  => 'outofstock',
-			'no'           => 'outofstock',
-			'0'            => 'outofstock',
-			'onbackorder'  => 'onbackorder',
-			'backorder'    => 'onbackorder',
+			'instock'     => 'instock',
+			'in'          => 'instock',
+			'available'   => 'instock',
+			'yes'         => 'instock',
+			'1'           => 'instock',
+			'outofstock'  => 'outofstock',
+			'out'         => 'outofstock',
+			'unavailable' => 'outofstock',
+			'no'          => 'outofstock',
+			'0'           => 'outofstock',
+			'onbackorder' => 'onbackorder',
+			'backorder'   => 'onbackorder',
 		);
 
 		return isset( $aliases[ $value ] ) ? $aliases[ $value ] : '';
@@ -1088,19 +1574,20 @@ class Devopiax_Sync_Engine {
 
 		$wpdb->queries = array();
 
+		if ( function_exists( 'wp_cache_supports' ) && wp_cache_supports( 'flush_runtime' ) ) {
+			wp_cache_flush_runtime();
+
+			return;
+		}
+
+		// WordPress before 6.1, or an older persistent cache drop-in.
 		if ( is_object( $wp_object_cache ) ) {
-			if ( property_exists( $wp_object_cache, 'group_ops' ) ) {
-				$wp_object_cache->group_ops = array();
+			foreach ( array( 'group_ops', 'stats', 'memcache_debug', 'cache' ) as $property ) {
+				if ( property_exists( $wp_object_cache, $property ) ) {
+					$wp_object_cache->$property = array();
+				}
 			}
-			if ( property_exists( $wp_object_cache, 'stats' ) ) {
-				$wp_object_cache->stats = array();
-			}
-			if ( property_exists( $wp_object_cache, 'memcache_debug' ) ) {
-				$wp_object_cache->memcache_debug = array();
-			}
-			if ( property_exists( $wp_object_cache, 'cache' ) ) {
-				$wp_object_cache->cache = array();
-			}
+
 			if ( is_callable( array( $wp_object_cache, '__remoteset' ) ) ) {
 				$wp_object_cache->__remoteset();
 			}
