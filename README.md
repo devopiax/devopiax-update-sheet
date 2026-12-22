@@ -21,13 +21,13 @@
 
 - 🎯 **Strict Update-Only Rule:** Matches existing WooCommerce products by **ID** or **SKU** and updates them. Rows with no match are logged and skipped — never created (zero database bloat).
 - 🕒 **Timestamp Bump (Republishing):** Optionally rewrites `post_date` and `post_modified` after each save to push updated products back to the top of shop feeds.
-- ⚙️ **Variable WP-Cron Engine:** Customizable update frequency in minutes, with race-condition prevention via transient locking.
+- ⚙️ **Variable WP-Cron Engine:** Customizable update frequency in minutes, with an atomic lock that prevents overlapping runs.
 - 💻 **WP-CLI Support:** Run synchronization from the terminal with a live progress bar, `--dry-run` and `--force`.
 - 🔗 **REST API Webhook Trigger:** Trigger updates remotely via secured HTTP POST (ideal for GitHub Actions, external cron services, or ERP integrations).
 - 🗺️ **Configurable Column Mapping:** Point each WooCommerce property at whatever your supplier's header row happens to be called.
 - 🛠️ **Developer Friendly:** Custom actions and filters at every meaningful point in the pipeline.
 - 📊 **Dashboard Analytics:** Live widget on the WordPress dashboard showing last execution status, updated item counts, and the next run countdown.
-- ⚡ **Performance Optimized:** Streaming CSV parser, dynamic memory allocation (`512M`), periodic cache flushing, and a chunked log viewer that never loads the whole file.
+- ⚡ **Performance Optimized:** Streaming download and CSV parser, batched product lookups, periodic cache flushing, and a chunked log viewer that never loads the whole file.
 
 ---
 
@@ -45,7 +45,7 @@
 ```bash
 cd wp-content/plugins
 git clone https://github.com/devopiax/devopiax-update-sheet.git
-wp plugin activate devopiax-sync
+wp plugin activate devopiax-update-sheet
 ```
 
 **Requirements:** WordPress 5.8+, WooCommerce 6.0+ (HPOS compatible), PHP 7.4+.
@@ -70,6 +70,7 @@ id,sku,name,regular_price,sale_price,stock_quantity,stock_status,manage_stock,st
 | Booleans | `1/0`, `yes/no`, `true/false`, `on/off` |
 | Stock status | `instock`, `outofstock`, `onbackorder` (plus `in`, `out`, `available`, `backorder`) |
 | Publish status | `publish`, `draft`, `pending`, `private` (plus `active`, `inactive`, `1`, `0`) |
+| Quotes inside a cell | Double them (`""`), as in standard CSV. A backslash is an ordinary character. |
 | Line endings / BOM | CRLF and lone CR are normalized to LF; a UTF-8 BOM is stripped automatically. |
 
 A ready-to-test file ships as [`sample-inventory.csv`](sample-inventory.csv).
@@ -88,7 +89,7 @@ A ready-to-test file ships as [`sample-inventory.csv`](sample-inventory.csv).
 wp devopiax-sync run
 
 # Force synchronization with a custom CSV URL
-wp devopiax-sync run --url="https://example.com/custom-data.csv" --force
+wp devopiax-sync run --feed="https://example.com/custom-data.csv" --force
 
 # Parse and match without writing anything
 wp devopiax-sync run --dry-run
@@ -106,7 +107,7 @@ wp devopiax-sync regenerate-token
 On a low-traffic store a system cron entry is more reliable than WP-Cron:
 
 ```cron
-*/30 * * * * cd /var/www/shop && wp devopiax-sync run --quiet >/dev/null 2>&1
+*/30 * * * * cd /var/www/shop && wp devopiax-sync run --quiet
 ```
 
 ---
@@ -133,6 +134,7 @@ curl -X POST https://your-store.com/wp-json/devopiax-sync/v1/trigger \
 | `200` | Run completed; the body carries a `stats` object. |
 | `409` | A synchronization is already in progress. |
 | `403` | Missing or invalid token. |
+| `429` | Too many requests with an invalid token. |
 | `500` | Download or parse failure. |
 
 <details>
@@ -185,7 +187,9 @@ Extend or alter plugin behaviour without modifying core files.
 | `devopiax_sync_column_map` | `array $map` | Adjust the field → CSV header mapping. |
 | `devopiax_sync_settings` | `array $settings` | Override resolved settings (e.g. from `wp-config.php`). |
 | `devopiax_sync_request_args` | `array $args, string $url` | Add auth headers or tweak the HTTP fetch. |
-| `devopiax_sync_memory_limit` | `string $limit` | Change the memory limit raised during a run. |
+| `devopiax_sync_memory_limit` | `string $limit` | Change the memory limit a run asks for. It is only ever raised. |
+| `devopiax_sync_batch_size` | `int $rows` | Rows looked up together (default 200). |
+| `devopiax_sync_csv_escape` | `string $escape` | CSV escape character (default none). Return `"\\"` for a feed that writes quotes as `\"`. |
 | `devopiax_sync_log_dir` | `string $dir` | Relocate the log file. |
 
 ### Filter: modify product data before save
@@ -230,8 +234,9 @@ Set the log level to **Debug** while calibrating a new feed — it records every
 
 | Symptom | Likely cause |
 |---|---|
-| "A synchronisation is already running" | A previous run was killed. Use **Actions → Release lock** or `wp devopiax-sync unlock`. The lock also expires on its own after 15 minutes. |
-| Every row is skipped | Column mapping doesn't match your header row, or the feed uses a different delimiter. Check the log at debug level — it prints the detected columns. |
+| "A synchronisation is already running" | Another run is in progress, or a previous one was killed. Use **Actions → Release lock** or `wp devopiax-sync unlock`. A killed run's lock also expires on its own after 15 minutes. |
+| "The CSV has neither the ID nor the SKU column" | Column mapping doesn't match your header row, the feed uses a different delimiter, or the URL returns a web page instead of a CSV. The message lists the columns that were found. |
+| Every row is skipped | None of the IDs or SKUs exist in the store. Check the log at debug level — it prints each one. |
 | Manual run times out in the browser | Use WP-CLI or the REST trigger for large feeds; the run continues server-side even when the browser gives up. |
 | Prices update but stock doesn't | `manage_stock` is off on those products and the feed has no `manage_stock` column. Add one, or supply `stock_quantity` and let the plugin infer it. |
 | Cron never fires | WP-Cron only runs on page loads. On a quiet store, disable it here and drive the sync from a system cron entry or the REST webhook. |
@@ -248,7 +253,7 @@ Every admin write path checks `manage_woocommerce` **and** a nonce. The REST end
 
 **This plugin contacts exactly one external service: the CSV feed URL you configure.** No analytics, no telemetry, no licence server, no update checks, no third-party fonts or scripts. The plugin's authors receive nothing about your site.
 
-The outbound request carries only a `User-Agent` of the form `DevopiaxSync/1.1.1; https://your-site.com/` and an `Accept` header. **No product data, customer data, or site data is transmitted.**
+The outbound request carries only a `User-Agent` of the form `DevopiaxSync/1.2.0; https://your-site.com/` and an `Accept` header. **No product data, customer data, or site data is transmitted.**
 
 It stores no personal data. The one place personal data could have appeared — the REST webhook audit trail — logs a salted, truncated `hash_hmac()` fingerprint instead of the raw IP address, since an IP is personal data under the GDPR:
 

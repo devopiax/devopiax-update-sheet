@@ -3,12 +3,12 @@ Contributors: devopiax
 Donate link: https://buymeacoffee.com/devopiax
 Tags: woocommerce, csv, inventory, sync, stock
 Requires at least: 5.8
-Tested up to: 6.8
+Tested up to: 7.2
 Requires PHP: 7.4
 Requires Plugins: woocommerce
 WC requires at least: 6.0
-WC tested up to: 9.9
-Stable tag: 1.1.3
+WC tested up to: 11.4
+Stable tag: 1.2.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -26,7 +26,7 @@ Devopiax Update Sheet keeps an existing WooCommerce catalogue in step with a rem
 * Optional timestamp bump so updated products read as freshly published
 * WP-CLI command with progress bar, `--dry-run` and `--force`
 * Token-protected REST webhook for external schedulers
-* Dynamic WP-Cron interval with transient locking against overlapping runs
+* Dynamic WP-Cron interval with a lock against overlapping runs
 * Rotating log file with an in-admin viewer
 * Actions and filters at every meaningful point
 
@@ -34,9 +34,9 @@ Source, issue tracker and full developer documentation: https://github.com/devop
 
 = External services =
 
-This plugin connects to exactly one external service: **the CSV feed URL that you configure yourself** in Settings, or that you pass to the WP-CLI `--url` flag or the REST `url` parameter. It is not a service operated by the plugin author — you choose it.
+This plugin connects to exactly one external service: **the CSV feed URL that you configure yourself** in Settings, or that you pass to the WP-CLI `--feed` flag or the REST `url` parameter. It is not a service operated by the plugin author — you choose it.
 
-* **What is sent:** an HTTP GET request containing only a User-Agent header of the form `DevopiaxSync/1.1.3; https://your-site.com/` and an Accept header. No product data, customer data, or site data is transmitted.
+* **What is sent:** an HTTP GET request containing only a User-Agent header of the form `DevopiaxSync/1.2.0; https://your-site.com/` and an Accept header. No product data, customer data, or site data is transmitted.
 * **What is received:** the CSV body, which is written to a temporary file, parsed, and deleted at the end of the run.
 * **When:** on a scheduled cron run, a manual run from the admin screen, a WP-CLI run, or a REST webhook trigger.
 * **Terms and privacy policy:** these are determined by whoever operates the feed you point the plugin at. If that is your own supplier or your own server, their terms apply.
@@ -74,7 +74,7 @@ Yes. Include only the columns you care about, and untick the other field groups 
 
 = What happens if two syncs overlap? =
 
-A transient lock makes the second run exit immediately. The lock expires after 15 minutes so a killed process cannot block the schedule permanently.
+A lock makes the second run exit immediately. A running sync keeps renewing it, however long it takes. If the process is killed, the lock expires after 15 minutes so it cannot block the schedule permanently.
 
 = My feed is behind HTTP auth. =
 
@@ -96,6 +96,20 @@ Downloads are capped at 100 MB by default to protect the server from a misconfig
 4. The dashboard widget with last-run statistics and the next scheduled run.
 
 == Changelog ==
+
+= 1.2.0 =
+* Fixed: scheduled (WP-Cron) runs and the REST webhook crashed with "Call to undefined function wp_tempnam()". Manual and WP-CLI runs were not affected.
+* Fixed: two syncs triggered at the same moment could both run, and a sync longer than 15 minutes lost its lock.
+* Fixed: a feed without the mapped ID or SKU column (wrong delimiter, or a login page instead of a CSV) was reported as a success. It is now an error.
+* Fixed: an error in another plugin while saving a product stopped the whole run and left it locked. Only that row fails now.
+* Fixed: "Skip unchanged" rewrote some unchanged products on every run.
+* Fixed: a quantity for a variation was ignored when its parent product manages stock.
+* Fixed: a cell ending in a backslash swallowed the rows after it.
+* Fixed: `wp devopiax-sync run --url=<feed>` ignored the given feed, because WP-CLI reserves `--url`. Use `--feed` instead.
+* Fixed: the log was written to the plugin folder and lost on every update. It is now in uploads/devopiax-sync, as documented.
+* Fixed: a run could lower PHP's memory limit; it now only raises it.
+* Performance: products are looked up in batches, and downloads go straight to disk. Unchanged and unmatched rows are many times faster; updates need about a third fewer queries.
+* Security: the webhook rate limit can no longer be bypassed with a forged X-Forwarded-For header, and query values in the feed URL are hidden in the log.
 
 = 1.1.3 =
 * Fixed: a wrong file name in the plugin bootstrap (`class-devopiax-update-sheet.php` instead of the actual `class-devopiax-sync.php`) caused a fatal error on every page load whenever WooCommerce was active, including on activation. This affected all sites running 1.1.0 through 1.1.2.
@@ -121,6 +135,9 @@ Downloads are capped at 100 MB by default to protect the server from a misconfig
 * Initial release.
 
 == Upgrade Notice ==
+
+= 1.2.0 =
+Critical fix: scheduled syncs and the REST webhook crashed in 1.1.3 and earlier. Also much faster on large feeds. Update recommended for all sites.
 
 = 1.1.3 =
 Critical fix: 1.1.0–1.1.2 fatal-error on every page load with WooCommerce active, due to a wrong file name in the plugin bootstrap. Update immediately.
