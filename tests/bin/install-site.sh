@@ -15,7 +15,7 @@ WP_CLI_VERSION="2.12.0"
 
 SITE_DIR="${DEVOPIAX_TEST_SITE:-/tmp/devopiax-sync-test-site}"
 CACHE_DIR="${DEVOPIAX_TEST_CACHE:-/tmp/devopiax-sync-test-cache}"
-SITE_URL="${DEVOPIAX_TEST_URL:-http://localhost:8080}"
+SITE_URL="${DEVOPIAX_TEST_URL:-http://localhost:8888}"
 
 DB_NAME="${DB_NAME:-devopiax_sync_tests}"
 DB_USER="${DB_USER:-root}"

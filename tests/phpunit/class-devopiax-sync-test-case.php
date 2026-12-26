@@ -70,7 +70,7 @@ abstract class Devopiax_Sync_Test_Case extends TestCase {
 	 * @return string
 	 */
 	protected function feed_url( $name = 'feed.csv' ) {
-		return home_url( '/' . $name );
+		return DEVOPIAX_SYNC_TEST_FEED_URL . '/' . $name;
 	}
 
 	/**
@@ -82,7 +82,7 @@ abstract class Devopiax_Sync_Test_Case extends TestCase {
 	 * @return void
 	 */
 	protected function feed( array $rows, $name = 'feed.csv' ) {
-		$handle = fopen( ABSPATH . $name, 'w' );
+		$handle = fopen( DEVOPIAX_SYNC_TEST_FEED_DIR . '/' . $name, 'w' );
 
 		foreach ( $rows as $row ) {
 			fputcsv( $handle, $row, ',', '"', '' );

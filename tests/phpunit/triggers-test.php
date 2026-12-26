@@ -188,7 +188,7 @@ class Devopiax_Sync_Triggers_Test extends Devopiax_Sync_Test_Case {
 	 * A feed that cannot be downloaded is reported and does not block the next run.
 	 */
 	public function test_webhook_reports_a_missing_feed() {
-		$this->settings( array( 'csv_url' => home_url( '/wp-content/no-such-feed.csv?key=secret' ) ) );
+		$this->settings( array( 'csv_url' => $this->feed_url( 'no-such-feed.csv?key=secret' ) ) );
 
 		list( $status, $body ) = $this->http( 'POST', self::TRIGGER, $this->authorized() );
 

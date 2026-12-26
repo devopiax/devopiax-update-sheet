@@ -1,6 +1,6 @@
 <?php
 /**
- * Test bootstrap: loads the throwaway site and serves it over HTTP.
+ * Test bootstrap: loads the throwaway site and serves it, and the feeds, over HTTP.
  *
  * WordPress is loaded the way a visitor's request loads it, without the admin
  * files. The suite therefore sees the same missing functions as WP-Cron and the
@@ -21,7 +21,7 @@ if ( ! file_exists( $devopiax_sync_site . '/.devopiax-sync-test-site' ) ) {
 }
 
 $devopiax_sync_url = getenv( 'DEVOPIAX_TEST_URL' );
-$devopiax_sync_url = $devopiax_sync_url ? $devopiax_sync_url : 'http://localhost:8080';
+$devopiax_sync_url = $devopiax_sync_url ? $devopiax_sync_url : 'http://localhost:8888';
 
 $_SERVER['HTTP_HOST']       = preg_replace( '#^https?://#', '', $devopiax_sync_url );
 $_SERVER['REQUEST_METHOD']  = 'GET';
@@ -37,42 +37,61 @@ if ( ! defined( 'DEVOPIAX_SYNC_TEST_SITE' ) || ! DEVOPIAX_SYNC_TEST_SITE ) {
 	exit( 1 );
 }
 
-/*
- * Several workers, because a webhook or cron request downloads the feed from
- * this same server while it is still being handled.
+/**
+ * Serve a directory over HTTP until the tests end.
+ *
+ * @param string $url       Address, including the port.
+ * @param string $directory Directory to serve.
+ *
+ * @return void
  */
-$devopiax_sync_server = proc_open(
-	array( PHP_BINARY, '-d', 'memory_limit=512M', '-S', $_SERVER['HTTP_HOST'], '-t', $devopiax_sync_site ),
-	array(
-		0 => array( 'file', '/dev/null', 'r' ),
-		1 => array( 'file', $devopiax_sync_site . '/server.log', 'w' ),
-		2 => array( 'file', $devopiax_sync_site . '/server.log', 'a' ),
-	),
-	$devopiax_sync_pipes,
-	null,
-	array_merge( getenv(), array( 'PHP_CLI_SERVER_WORKERS' => '4' ) )
-);
+function devopiax_sync_serve( $url, $directory ) {
+	$log    = tempnam( sys_get_temp_dir(), 'devopiax-sync-server-' );
+	$server = proc_open(
+		array( PHP_BINARY, '-d', 'memory_limit=512M', '-S', preg_replace( '#^https?://#', '', $url ), '-t', $directory ),
+		array(
+			0 => array( 'file', '/dev/null', 'r' ),
+			1 => array( 'file', $log, 'a' ),
+			2 => array( 'file', $log, 'a' ),
+		),
+		$pipes
+	);
 
-register_shutdown_function(
-	static function () use ( $devopiax_sync_server ) {
-		// The server's workers are its child processes, and outlive it unless stopped too.
-		exec( 'pkill -P ' . (int) proc_get_status( $devopiax_sync_server )['pid'] );
-		proc_terminate( $devopiax_sync_server );
+	register_shutdown_function(
+		static function () use ( $server, $log ) {
+			proc_terminate( $server );
+			unlink( $log );
+		}
+	);
+
+	$answered = false;
+
+	for ( $try = 0; $try < 50 && ! $answered; $try++ ) {
+		usleep( 100000 );
+		$answered = 200 === wp_remote_retrieve_response_code( wp_remote_get( $url . '/ready.txt' ) );
 	}
-);
 
-for ( $devopiax_sync_try = 0; $devopiax_sync_try < 50; $devopiax_sync_try++ ) {
-	usleep( 100000 );
-
-	if ( 200 === wp_remote_retrieve_response_code( wp_remote_get( $devopiax_sync_url . '/readme.html' ) ) ) {
-		break;
+	// A server that died, for example because the port is taken, must not go unnoticed.
+	if ( ! $answered || ! proc_get_status( $server )['running'] ) {
+		fwrite( STDERR, "The test web server on $url did not start:\n" . file_get_contents( $log ) );
+		exit( 1 );
 	}
 }
 
-// A server that died, for example because the port is taken, must not go unnoticed.
-if ( 50 === $devopiax_sync_try || ! proc_get_status( $devopiax_sync_server )['running'] ) {
-	fwrite( STDERR, "The test web server did not start:\n" . file_get_contents( $devopiax_sync_site . '/server.log' ) );
-	exit( 1 );
-}
+/*
+ * The feeds get a server of their own, because PHP's web server handles one
+ * request at a time and a webhook or cron request downloads the feed while it is
+ * being handled. PHP_CLI_SERVER_WORKERS is no alternative: requests sometimes
+ * hang with it on PHP 7.4. WordPress only accepts feeds on port 80, 443 or 8080.
+ */
+define( 'DEVOPIAX_SYNC_TEST_FEED_URL', 'http://localhost:8080' );
+define( 'DEVOPIAX_SYNC_TEST_FEED_DIR', $devopiax_sync_site . '/test-feeds' );
+
+wp_mkdir_p( DEVOPIAX_SYNC_TEST_FEED_DIR );
+file_put_contents( DEVOPIAX_SYNC_TEST_FEED_DIR . '/ready.txt', 'ready' );
+file_put_contents( $devopiax_sync_site . '/ready.txt', 'ready' );
+
+devopiax_sync_serve( $devopiax_sync_url, $devopiax_sync_site );
+devopiax_sync_serve( DEVOPIAX_SYNC_TEST_FEED_URL, DEVOPIAX_SYNC_TEST_FEED_DIR );
 
 require_once __DIR__ . '/class-devopiax-sync-test-case.php';
