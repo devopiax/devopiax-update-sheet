@@ -47,6 +47,17 @@ composer run phpcs        # coding standards
 composer run phpcbf       # auto-fix what can be fixed
 ```
 
+### Running the sync tests
+
+The tests run the plugin on a real, throwaway WordPress and WooCommerce store. You need PHP 7.4+, Composer, `curl`, `unzip`, `pkill`, a MySQL or MariaDB server, and port 8080 free.
+
+```bash
+DB_USER=root DB_PASS=secret tests/bin/install-site.sh   # drops and creates the database devopiax_sync_tests
+composer run test
+```
+
+The script takes other versions as arguments, for example `tests/bin/install-site.sh 5.8 6.0.0`. The suite deletes every product, so it only runs on a site this script created.
+
 CI runs the same checks on every pull request, so running them locally first saves a round trip.
 
 ## Code Standards

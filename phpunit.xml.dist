@@ -1,0 +1,15 @@
+<?xml version="1.0"?>
+<phpunit
+	bootstrap="tests/phpunit/bootstrap.php"
+	backupGlobals="false"
+	colors="true"
+	failOnRisky="true"
+	failOnWarning="true"
+	convertDeprecationsToExceptions="false"
+>
+	<testsuites>
+		<testsuite name="sync">
+			<directory suffix="-test.php">tests/phpunit</directory>
+		</testsuite>
+	</testsuites>
+</phpunit>

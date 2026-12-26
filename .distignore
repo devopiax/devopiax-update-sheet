@@ -11,6 +11,7 @@ CHANGELOG.md
 composer.json
 composer.lock
 phpcs.xml.dist
+phpunit.xml.dist
 node_modules
 vendor
 tests

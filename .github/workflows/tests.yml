@@ -1,0 +1,62 @@
+name: Tests
+
+on:
+  push:
+    branches: [main]
+  # No branch filter, so pull requests based on another pull request are tested too.
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  sync:
+    name: WordPress ${{ matrix.wordpress }}, WooCommerce ${{ matrix.woocommerce }}, PHP ${{ matrix.php }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          # Newest versions the plugin is tested with.
+          - wordpress: '7.2'
+            woocommerce: '11.4.1'
+            php: '8.3'
+          # Oldest versions the plugin supports.
+          - wordpress: '5.8'
+            woocommerce: '6.0.0'
+            php: '7.4'
+    services:
+      mariadb:
+        image: mariadb:10.11
+        env:
+          MARIADB_ROOT_PASSWORD: root
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="healthcheck.sh --connect --innodb_initialized"
+          --health-interval=5s
+          --health-timeout=5s
+          --health-retries=20
+    env:
+      DB_HOST: 127.0.0.1
+      DB_USER: root
+      DB_PASS: root
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: ${{ matrix.php }}
+          extensions: mysqli
+          coverage: none
+          tools: composer
+
+      - name: Install dependencies
+        run: composer install --prefer-dist --no-progress --no-interaction
+
+      - name: Create the test store
+        run: tests/bin/install-site.sh ${{ matrix.wordpress }} ${{ matrix.woocommerce }}
+
+      - name: Run the tests
+        run: composer run test
