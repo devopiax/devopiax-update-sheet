@@ -40,7 +40,7 @@ Feature requests are welcome. Please open an issue with the `enhancement` label 
 
 ```bash
 git clone https://github.com/devopiax/devopiax-update-sheet.git
-cd devopiax-sync
+cd devopiax-update-sheet
 composer install          # installs PHPCS + the WordPress standards
 composer run lint         # PHP syntax check across all files
 composer run phpcs        # coding standards
@@ -54,7 +54,7 @@ CI runs the same checks on every pull request, so running them locally first sav
 - WordPress Coding Standards for PHP, CSS and JavaScript.
 - Every input sanitized, every output escaped — no exceptions.
 - Security first: nonce verification **and** a `manage_woocommerce` capability check on every write path.
-- All user-facing strings translatable via the `devopiax-sync` text domain.
+- All user-facing strings translatable via the `devopiax-update-sheet` text domain.
 - Public methods and hooks carry a docblock with `@since`.
 - Prefer a new filter over a new setting when the audience is developers.
 

@@ -1,6 +1,6 @@
 # Privacy & External Services
 
-*Last updated: 17 August 2026. This document describes version 1.1.1.*
+*Last updated: 22 December 2026. This document describes version 1.2.0.*
 
 This plugin is designed to hold as little personal data as possible. This page states plainly what it does, so that site owners can complete their own privacy documentation without reading the source.
 
@@ -12,10 +12,10 @@ This plugin is designed to hold as little personal data as possible. This page s
 
 | Detail | Value |
 |---|---|
-| Which service | The URL you enter in **Settings → Source → CSV URL**, or one passed to `--url` / the REST `url` parameter |
+| Which service | The URL you enter in **Settings → Source → CSV URL**, or one passed to `--feed` / the REST `url` parameter |
 | Who operates it | You, or whoever supplies your feed. It is not operated by Devopiax. |
 | When the request happens | On a scheduled cron run, a manual admin run, a WP-CLI run, or a REST webhook trigger |
-| What is sent | A `GET` request containing only a `User-Agent` header of the form `DevopiaxSync/1.1.1; https://your-site.com/`, and an `Accept` header. **No product data, customer data, or site data is transmitted.** |
+| What is sent | A `GET` request containing only a `User-Agent` header of the form `DevopiaxSync/1.2.0; https://your-site.com/`, and an `Accept` header. **No product data, customer data, or site data is transmitted.** |
 | What is received | The CSV body, written to a temporary file, parsed, and deleted at the end of the run |
 
 Because the site URL appears in the `User-Agent`, the operator of the feed can see which sites are pulling it. If that matters to you, override it with the `devopiax_sync_request_args` filter.
@@ -32,7 +32,8 @@ The requests are made server-to-server by your web server. Your visitors' browse
 |---|---|
 | Option `devopiax_sync_settings` | Your configuration: feed URL, column mapping, interval, REST token, behaviour toggles |
 | Option `devopiax_sync_last_run` | Counts and timings for the last run (rows, updated, skipped, failed, duration, trigger source) |
-| Transient `devopiax_sync_running` | A timestamp used as a run lock, expiring after 15 minutes |
+| Option `devopiax_sync_running` | Two timestamps and a random ID used as a run lock. Present only during a run; expires 15 minutes after a killed one |
+| Transients `devopiax_sync_auth_fail_*` | A counter of failed webhook logins, under a salted hash of the caller's address, expiring after 5 minutes |
 
 None of this contains personal data.
 
@@ -77,7 +78,7 @@ The plugin does not store personal data about your customers, so it does not reg
 
 Deactivating the plugin clears its scheduled events but leaves settings and logs intact, so you don't lose your configuration.
 
-To remove everything, tick **Settings → Uninstall → Delete all settings and logs when the plugin is deleted** *before* deleting the plugin. On deletion, the options, transient, scheduled events, and the entire log directory are removed. On multisite, this runs for every site in the network.
+To remove everything, tick **Settings → Uninstall → Delete all settings and logs when the plugin is deleted** *before* deleting the plugin. On deletion, the options, scheduled events, and the entire log directory are removed. On multisite, this runs for every site in the network.
 
 Deleting the plugin without ticking that box leaves the data in place, by design — silent data deletion is not a courtesy.
 

@@ -6,6 +6,44 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+## [1.2.0] - 2026-12-22
+
+### Fixed
+
+- Scheduled (WP-Cron) and REST-triggered runs failed with `Call to undefined function wp_tempnam()`, because WordPress only loads that function in the admin. The crash also left the run locked for 15 minutes. Manual and WP-CLI runs were not affected.
+- The run lock was not atomic: syncs triggered at the same moment could all start. It is now a single options row written atomically. A running sync renews it, so runs longer than 15 minutes stay protected, and it is released even after a PHP fatal error.
+- A run whose lock is released by hand or taken over with `--force` now stops instead of carrying on beside the new run.
+- A feed with neither the mapped ID nor the mapped SKU column is now an error that lists the columns found. It used to be reported as a successful run with every row skipped.
+- Errors found while parsing the feed are now recorded as the last run's error.
+- A PHP `Error` thrown by another plugin while a product is saved now fails that row only. It used to end the run and leave the lock and the temporary file behind.
+- "Skip unchanged" rewrote unchanged products on every run when the feed's stock status or quantity contradicted `manage_stock`, when a name contained `&`, or when a variation had a name.
+- A quantity for a variation was ignored when the parent product manages stock.
+- A cell ending in a backslash swallowed the rows after it. Quotes are now escaped only by doubling them, as in standard CSV.
+- `wp devopiax-sync run --url=<feed>` silently synced the configured feed, because WP-CLI reserves `--url` for the site address. The option is now `--feed`; a `--url` ending in `.csv` is still honoured, with a warning.
+- `--quiet` had no effect on the run summary.
+- The log was written to the plugin's own folder, and so lost on every update, instead of `uploads/devopiax-sync`.
+- The log could grow far beyond 5 MB within a single run.
+- A run could lower PHP's memory limit to 512 MB. It now only ever raises it.
+- The release ZIP contained an empty `build` folder.
+
+### Changed
+
+- Rows are looked up in batches of 200, which replaces several queries per row with a handful per batch.
+- The feed is streamed to disk instead of being held in memory.
+- Product caches are no longer cleared a second time after each save.
+- The CSV is only read twice when a progress bar needs the total.
+- The admin classes are no longer loaded on front-end requests.
+- Tested with WordPress 7.2 and WooCommerce 11.4.
+
+### Added
+
+- Filters `devopiax_sync_batch_size` and `devopiax_sync_csv_escape`.
+
+### Security
+
+- The webhook rate limit counted by a header the caller can forge, so it could be bypassed while adding database rows with each request. It now uses the connection's own address. A valid token is always accepted, so failures by others behind the same proxy cannot block it.
+- Query values in the feed URL, which often hold an access key, are hidden in the log and in the last-run statistics.
+
 ## [1.1.3] - 2026-09-07
 
 ### Fixed
@@ -82,7 +120,8 @@ No functional or behavioral changes.
 - HPOS (Custom Order Tables) and Cart/Checkout Blocks compatibility declarations.
 - Opt-in data removal on uninstall, multisite aware.
 
-[Unreleased]: https://github.com/devopiax/devopiax-update-sheet/compare/v1.1.3...HEAD
+[Unreleased]: https://github.com/devopiax/devopiax-update-sheet/compare/v1.2.0...HEAD
+[1.2.0]: https://github.com/devopiax/devopiax-update-sheet/compare/v1.1.3...v1.2.0
 [1.1.3]: https://github.com/devopiax/devopiax-update-sheet/compare/v1.1.2...v1.1.3
 [1.1.2]: https://github.com/devopiax/devopiax-update-sheet/compare/v1.1.1...v1.1.2
 [1.1.1]: https://github.com/devopiax/devopiax-update-sheet/compare/v1.1.0...v1.1.1
