@@ -638,7 +638,7 @@ class Devopiax_Sync_Admin {
 	protected function render_log_tab() {
 		$logger      = Devopiax_Sync_Logger::instance();
 		$contents    = $logger->tail();
-		$log_display = esc_textarea( '' !== trim( $contents ) ? $contents : __( 'The log is empty.', 'devopiax-update-sheet' ) );
+		$log_display = '' !== trim( $contents ) ? $contents : __( 'The log is empty.', 'devopiax-update-sheet' );
 		?>
 		<div class="devopiax-log-toolbar">
 			<span class="devopiax-log-meta">
@@ -660,7 +660,7 @@ class Devopiax_Sync_Admin {
 		</div>
 
 		<textarea id="devopiax-log-viewer" class="devopiax-log" readonly rows="26" spellcheck="false"
-			aria-label="<?php esc_attr_e( 'Synchronisation log', 'devopiax-update-sheet' ); ?>"><?php echo $log_display; ?></textarea>
+			aria-label="<?php esc_attr_e( 'Synchronisation log', 'devopiax-update-sheet' ); ?>"><?php echo esc_textarea( $log_display ); ?></textarea>
 		<?php
 	}
 

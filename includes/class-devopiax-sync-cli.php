@@ -17,7 +17,7 @@ if ( ! defined( 'WP_CLI' ) || ! WP_CLI ) {
  * ## EXAMPLES
  *
  *     wp devopiax-sync run
- *     wp devopiax-sync run --url=https://example.com/feed.csv --force
+ *     wp devopiax-sync run --feed=https://example.com/feed.csv --force
  *     wp devopiax-sync status
  */
 class Devopiax_Sync_CLI {
@@ -27,7 +27,7 @@ class Devopiax_Sync_CLI {
 	 *
 	 * ## OPTIONS
 	 *
-	 * [--url=<csv_url>]
+	 * [--feed=<csv_url>]
 	 * : Override the configured CSV URL for this run only.
 	 *
 	 * [--force]
@@ -36,13 +36,11 @@ class Devopiax_Sync_CLI {
 	 * [--dry-run]
 	 * : Download, parse and match without writing anything.
 	 *
-	 * [--quiet]
-	 * : Suppress the per-row progress bar.
-	 *
 	 * ## EXAMPLES
 	 *
 	 *     wp devopiax-sync run
-	 *     wp devopiax-sync run --url=https://cdn.example.com/stock.csv
+	 *     wp devopiax-sync run --feed=https://cdn.example.com/stock.csv
+	 *     wp devopiax-sync run --quiet
 	 *     wp devopiax-sync run --force --dry-run
 	 *
 	 * @param array $args       Positional arguments.
@@ -51,19 +49,28 @@ class Devopiax_Sync_CLI {
 	 * @return void
 	 */
 	public function run( $args, $assoc_args ) {
-		$url     = (string) WP_CLI\Utils\get_flag_value( $assoc_args, 'url', '' );
+		$url     = (string) WP_CLI\Utils\get_flag_value( $assoc_args, 'feed', '' );
 		$force   = (bool) WP_CLI\Utils\get_flag_value( $assoc_args, 'force', false );
 		$dry_run = (bool) WP_CLI\Utils\get_flag_value( $assoc_args, 'dry-run', false );
-		$quiet   = (bool) WP_CLI\Utils\get_flag_value( $assoc_args, 'quiet', false );
+		$quiet   = (bool) WP_CLI::get_config( 'quiet' ); // A global WP-CLI flag, so never in $assoc_args.
+
+		// WP-CLI keeps --url for itself (the site address), so the --url documented
+		// before 1.2.0 never arrived here. Honour it when it clearly names a feed.
+		$global_url = (string) WP_CLI::get_config( 'url' );
+
+		if ( '' === $url && preg_match( '/\.csv(\?|$)/i', $global_url ) ) {
+			$url = $global_url;
+			WP_CLI::warning( 'WP-CLI reserves --url for the site address. Use --feed=<csv_url> instead.' );
+		}
 
 		$engine = Devopiax_Sync_Engine::instance();
 
-		WP_CLI::line( '' );
-		WP_CLI::line( WP_CLI::colorize( '%B Devopiax Update Sheet for WooCommerce %n v' . DEVOPIAX_SYNC_VERSION ) );
-		WP_CLI::line( str_repeat( '-', 56 ) );
-		WP_CLI::line( 'Source : ' . ( '' !== $url ? $url : Devopiax_Sync_Settings::get( 'csv_url' ) ) );
-		WP_CLI::line( 'Mode   : ' . ( $dry_run ? 'dry-run (no writes)' : 'live' ) . ( $force ? ', forced' : '' ) );
-		WP_CLI::line( str_repeat( '-', 56 ) );
+		WP_CLI::log( '' );
+		WP_CLI::log( WP_CLI::colorize( '%B Devopiax Update Sheet for WooCommerce %n v' . DEVOPIAX_SYNC_VERSION ) );
+		WP_CLI::log( str_repeat( '-', 56 ) );
+		WP_CLI::log( 'Source : ' . ( '' !== $url ? $url : Devopiax_Sync_Settings::get( 'csv_url' ) ) );
+		WP_CLI::log( 'Mode   : ' . ( $dry_run ? 'dry-run (no writes)' : 'live' ) . ( $force ? ', forced' : '' ) );
+		WP_CLI::log( str_repeat( '-', 56 ) );
 
 		$progress = null;
 
@@ -102,20 +109,22 @@ class Devopiax_Sync_CLI {
 			WP_CLI::error( $result->get_error_message() );
 		}
 
-		WP_CLI::line( '' );
-		WP_CLI\Utils\format_items(
-			'table',
-			array(
+		if ( ! $quiet ) {
+			WP_CLI::line( '' );
+			WP_CLI\Utils\format_items(
+				'table',
 				array(
-					'rows'     => $result['rows'],
-					'updated'  => $result['updated'],
-					'skipped'  => $result['skipped'],
-					'failed'   => $result['failed'],
-					'duration' => $result['duration'] . 's',
+					array(
+						'rows'     => $result['rows'],
+						'updated'  => $result['updated'],
+						'skipped'  => $result['skipped'],
+						'failed'   => $result['failed'],
+						'duration' => $result['duration'] . 's',
+					),
 				),
-			),
-			array( 'rows', 'updated', 'skipped', 'failed', 'duration' )
-		);
+				array( 'rows', 'updated', 'skipped', 'failed', 'duration' )
+			);
+		}
 
 		if ( $result['failed'] > 0 ) {
 			WP_CLI::warning( sprintf( '%d row(s) failed. See the log for details.', $result['failed'] ) );

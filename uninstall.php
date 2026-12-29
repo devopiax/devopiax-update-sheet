@@ -20,7 +20,8 @@ if ( ! is_array( $devopiax_settings ) || 'yes' !== ( isset( $devopiax_settings['
 // Options and transients.
 delete_option( 'devopiax_sync_settings' );
 delete_option( 'devopiax_sync_last_run' );
-delete_transient( 'devopiax_sync_running' );
+delete_option( 'devopiax_sync_running' ); // Run lock.
+delete_transient( 'devopiax_sync_running' ); // Run lock before 1.2.0.
 
 // Scheduled events.
 wp_clear_scheduled_hook( 'devopiax_sync_scheduled_event' );
@@ -64,6 +65,7 @@ if ( is_multisite() ) {
 
 		delete_option( 'devopiax_sync_settings' );
 		delete_option( 'devopiax_sync_last_run' );
+		delete_option( 'devopiax_sync_running' );
 		delete_transient( 'devopiax_sync_running' );
 		wp_clear_scheduled_hook( 'devopiax_sync_scheduled_event' );
 
