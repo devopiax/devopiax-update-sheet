@@ -40,7 +40,7 @@ Feature requests are welcome. Please open an issue with the `enhancement` label 
 
 ```bash
 git clone https://github.com/devopiax/devopiax-update-sheet.git
-cd devopiax-sync
+cd devopiax-update-sheet
 composer install          # installs PHPCS + the WordPress standards
 composer run lint         # PHP syntax check across all files
 composer run phpcs        # coding standards
@@ -54,7 +54,7 @@ CI runs the same checks on every pull request, so running them locally first sav
 - WordPress Coding Standards for PHP, CSS and JavaScript.
 - Every input sanitized, every output escaped — no exceptions.
 - Security first: nonce verification **and** a `manage_woocommerce` capability check on every write path.
-- All user-facing strings translatable via the `devopiax-sync` text domain.
+- All user-facing strings translatable via the `devopiax-update-sheet` text domain.
 - Public methods and hooks carry a docblock with `@since`.
 - Prefer a new filter over a new setting when the audience is developers.
 
@@ -72,10 +72,24 @@ Fix stock status normalisation for backordered rows (#42)
 
 ## Releasing (maintainers)
 
+One tag publishes the same version to GitHub Releases and, once it is set up, to WordPress.org.
+
 1. Bump the version in `devopiax-update-sheet.php` (both the header and `DEVOPIAX_SYNC_VERSION`) and in `readme.txt` (`Stable tag`).
-2. Add a `CHANGELOG.md` entry.
+2. Add an entry for the version to `CHANGELOG.md` and to the changelog in `readme.txt`. `.github/scripts/check-version.sh` checks steps 1 and 2, and runs on every pull request.
 3. Tag the release: `git tag -a v1.0.1 -m "v1.0.1" && git push origin v1.0.1`.
-4. The release workflow builds the distributable ZIP and attaches it to the GitHub release.
+4. The release workflow checks the version again, builds the distributable ZIP, and publishes it. If only one of the two places fails, re-run the failed job. WordPress.org can take a few hours to show an update.
+
+To rehearse a WordPress.org release without publishing, run the Release workflow by hand from the Actions tab.
+
+### Setting up WordPress.org (once)
+
+The WordPress.org step is skipped until `WPORG_SLUG` is set.
+
+1. Submit the ZIP at <https://wordpress.org/plugins/developers/add/>. WordPress.org derives the address (slug) from the plugin name, which would give `devopiax-update-sheet-for-woocommerce`. Change it to `devopiax-update-sheet` before the review starts, so that it matches the text domain and plugin folder. It cannot be changed after approval.
+2. After approval, generate an SVN password in your WordPress.org profile under **Account & Security**. It is separate from the account password.
+3. In the repository's **Settings → Secrets and variables → Actions**, add the secrets `SVN_USERNAME` (the WordPress.org username, case-sensitive) and `SVN_PASSWORD`, then the variable `WPORG_SLUG` with the approved slug.
+
+The store icon, banner and screenshots go in `.wordpress-org/`. They are uploaded with a release and are not part of the plugin ZIP.
 
 ## Code of Conduct
 

@@ -47,6 +47,13 @@ class Devopiax_Sync_Logger {
 	protected $handle = null;
 
 	/**
+	 * Approximate size of the open log file, in bytes.
+	 *
+	 * @var int
+	 */
+	protected $written = 0;
+
+	/**
 	 * Absolute path to the log file.
 	 *
 	 * @var string
@@ -102,7 +109,8 @@ class Devopiax_Sync_Logger {
 	protected function resolve_path() {
 		$uploads = wp_upload_dir( null, false );
 
-		if ( ! empty( $uploads['basedir'] ) && ! isset( $uploads['error'] ) ) {
+		// 'error' is always set; it is false when all is well.
+		if ( ! empty( $uploads['basedir'] ) && empty( $uploads['error'] ) ) {
 			$dir = trailingslashit( $uploads['basedir'] ) . 'devopiax-sync';
 		} else {
 			$dir = untrailingslashit( DEVOPIAX_SYNC_PATH ) . '/logs';
@@ -144,7 +152,9 @@ class Devopiax_Sync_Logger {
 		// Deny direct HTTP access on Apache; the index stub covers directory listing elsewhere.
 		$htaccess = trailingslashit( $dir ) . '.htaccess';
 		if ( ! file_exists( $htaccess ) ) {
-			@file_put_contents( $htaccess, "Order Deny,Allow\nDeny from all\n" ); // phpcs:ignore
+			$rules = "<IfModule mod_authz_core.c>\n\tRequire all denied\n</IfModule>\n"
+				. "<IfModule !mod_authz_core.c>\n\tOrder Deny,Allow\n\tDeny from all\n</IfModule>\n";
+			@file_put_contents( $htaccess, $rules ); // phpcs:ignore
 		}
 
 		$index = trailingslashit( $dir ) . 'index.html';
@@ -152,7 +162,7 @@ class Devopiax_Sync_Logger {
 			@file_put_contents( $index, '' ); // phpcs:ignore
 		}
 
-		return is_writable( $dir );
+		return wp_is_writable( $dir );
 	}
 
 	/**
@@ -177,7 +187,8 @@ class Devopiax_Sync_Logger {
 			return false;
 		}
 
-		$this->handle = $handle;
+		$this->handle  = $handle;
+		$this->written = $this->size();
 
 		return $this->handle;
 	}
@@ -267,7 +278,12 @@ class Devopiax_Sync_Logger {
 			PHP_EOL
 		);
 
-		fwrite( $handle, $line ); // phpcs:ignore
+		$this->written += (int) fwrite( $handle, $line ); // phpcs:ignore
+
+		// A single long run can outgrow the limit too: closing makes the next line rotate.
+		if ( $this->written > self::MAX_SIZE ) {
+			$this->close();
+		}
 	}
 
 	/**

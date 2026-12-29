@@ -44,38 +44,38 @@ class Devopiax_Sync_Settings {
 	public static function defaults() {
 		return array(
 			// Source.
-			'csv_url'             => '',
-			'csv_delimiter'       => ',',
-			'csv_enclosure'       => '"',
-			'request_timeout'     => 60,
+			'csv_url'                  => '',
+			'csv_delimiter'            => ',',
+			'csv_enclosure'            => '"',
+			'request_timeout'          => 60,
 
 			// Scheduling.
-			'interval_minutes'    => 0, // 0 disables WP-Cron entirely.
+			'interval_minutes'         => 0, // 0 disables WP-Cron entirely.
 
 			// Security.
-			'rest_token'          => '',
+			'rest_token'               => '',
 
 			// Behaviour.
-			'bump_timestamps'     => 'yes',
-			'update_name'         => 'yes',
-			'update_description'  => 'yes',
-			'update_prices'       => 'yes',
-			'update_stock'        => 'yes',
-			'update_status'       => 'yes',
-			'skip_unchanged'      => 'no',
-			'log_level'           => 'info', // debug|info|error.
+			'bump_timestamps'          => 'yes',
+			'update_name'              => 'yes',
+			'update_description'       => 'yes',
+			'update_prices'            => 'yes',
+			'update_stock'             => 'yes',
+			'update_status'            => 'yes',
+			'skip_unchanged'           => 'no',
+			'log_level'                => 'info', // debug|info|error.
 
 			// Column mapping: canonical field => CSV header name.
-			'map_id'              => 'id',
-			'map_sku'             => 'sku',
-			'map_name'            => 'name',
-			'map_regular_price'   => 'regular_price',
-			'map_sale_price'      => 'sale_price',
-			'map_stock_quantity'  => 'stock_quantity',
-			'map_stock_status'    => 'stock_status',
-			'map_manage_stock'    => 'manage_stock',
-			'map_status'          => 'status',
-			'map_description'     => 'description',
+			'map_id'                   => 'id',
+			'map_sku'                  => 'sku',
+			'map_name'                 => 'name',
+			'map_regular_price'        => 'regular_price',
+			'map_sale_price'           => 'sale_price',
+			'map_stock_quantity'       => 'stock_quantity',
+			'map_stock_status'         => 'stock_status',
+			'map_manage_stock'         => 'manage_stock',
+			'map_status'               => 'status',
+			'map_description'          => 'description',
 
 			// Housekeeping.
 			'delete_data_on_uninstall' => 'no',
@@ -108,19 +108,19 @@ class Devopiax_Sync_Settings {
 	/**
 	 * Retrieve a single setting.
 	 *
-	 * @param string $key     Setting key.
-	 * @param mixed  $default Fallback when the key is unknown.
+	 * @param string $key           Setting key.
+	 * @param mixed  $default_value Fallback when the key is unknown.
 	 *
 	 * @return mixed
 	 */
-	public static function get( $key, $default = null ) {
+	public static function get( $key, $default_value = null ) {
 		$settings = self::all();
 
 		if ( array_key_exists( $key, $settings ) ) {
 			return $settings[ $key ];
 		}
 
-		return $default;
+		return $default_value;
 	}
 
 	/**
@@ -210,7 +210,15 @@ class Devopiax_Sync_Settings {
 
 				case 'rest_token':
 					// Tokens are opaque: strip whitespace, keep the rest intact, cap the length.
-					$clean[ $key ] = substr( preg_replace( '/\s+/', '', sanitize_text_field( (string) $raw ) ), 0, 128 );
+					$token = substr( preg_replace( '/\s+/', '', sanitize_text_field( (string) $raw ) ), 0, 128 );
+
+					// Reject weak manual tokens rather than leaving the webhook under-protected;
+					// clearing the field entirely is still allowed, and disables the endpoint.
+					if ( '' !== $token && strlen( $token ) < 20 ) {
+						$token = isset( $current['rest_token'] ) ? (string) $current['rest_token'] : '';
+					}
+
+					$clean[ $key ] = $token;
 					break;
 
 				case 'log_level':
@@ -298,15 +306,15 @@ class Devopiax_Sync_Settings {
 		return wp_parse_args(
 			is_array( $stats ) ? $stats : array(),
 			array(
-				'timestamp'  => 0,
-				'duration'   => 0,
-				'rows'       => 0,
-				'updated'    => 0,
-				'skipped'    => 0,
-				'failed'     => 0,
-				'source'     => '',
-				'dry_run'    => false,
-				'error'      => '',
+				'timestamp' => 0,
+				'duration'  => 0,
+				'rows'      => 0,
+				'updated'   => 0,
+				'skipped'   => 0,
+				'failed'    => 0,
+				'source'    => '',
+				'dry_run'   => false,
+				'error'     => '',
 			)
 		);
 	}
