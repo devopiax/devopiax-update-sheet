@@ -18,7 +18,7 @@ jobs:
     outputs:
       version: ${{ steps.version.outputs.version }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - name: Verify every version number matches the tag
         id: version
@@ -85,7 +85,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       # Needed for the store icon, banner and screenshots in .wordpress-org.
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - uses: actions/download-artifact@v4
         with:
