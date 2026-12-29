@@ -10,6 +10,15 @@ permissions:
   contents: read
 
 jobs:
+  version:
+    name: Version numbers agree
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Check the version numbers
+        run: .github/scripts/check-version.sh
+
   syntax:
     name: PHP ${{ matrix.php }} syntax
     runs-on: ubuntu-latest
