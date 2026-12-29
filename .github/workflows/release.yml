@@ -70,10 +70,12 @@ jobs:
           path: build
 
       - name: Create the GitHub release
-        uses: softprops/action-gh-release@v2
+        uses: softprops/action-gh-release@v3
         with:
           files: build/devopiax-update-sheet-${{ needs.build.outputs.version }}.zip
           generate_release_notes: true
+          # Keep notes written by hand when the release was published on GitHub.
+          append_body: true
           draft: false
 
   # Skipped until the repository variable WPORG_SLUG is set, which is possible
