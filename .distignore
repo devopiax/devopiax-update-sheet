@@ -1,6 +1,7 @@
 # Files excluded from the distributable plugin ZIP.
 .git
 .github
+.wordpress-org
 .gitignore
 .distignore
 .editorconfig
@@ -15,3 +16,4 @@ node_modules
 vendor
 tests
 *.zip
+build

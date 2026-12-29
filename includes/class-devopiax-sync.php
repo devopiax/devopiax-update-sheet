@@ -164,6 +164,6 @@ final class Devopiax_Sync {
  *
  * @return Devopiax_Sync
  */
-function devopiax_sync() {
+function devopiax_sync() { // phpcs:ignore Universal.Files.SeparateFunctionsFromOO.Mixed -- deliberate, minimal accessor for the class above.
 	return Devopiax_Sync::instance();
 }

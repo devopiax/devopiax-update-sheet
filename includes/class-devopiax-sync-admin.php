@@ -154,7 +154,6 @@ class Devopiax_Sync_Admin {
 					'run'        => __( 'Run Synchronisation Now', 'devopiax-update-sheet' ),
 					'confirmRun' => __( 'Start a synchronisation now? Existing products will be updated in place.', 'devopiax-update-sheet' ),
 					'genericErr' => __( 'The request failed. Check the log for details.', 'devopiax-update-sheet' ),
-					'copied'     => __( 'Copied to clipboard.', 'devopiax-update-sheet' ),
 				),
 			)
 		);
@@ -362,9 +361,17 @@ class Devopiax_Sync_Admin {
 						<p class="description">
 							<?php esc_html_e( 'Authenticate with the X-Devopiax-Token header, or append ?token=… to the URL.', 'devopiax-update-sheet' ); ?>
 						</p>
-<pre class="devopiax-code-block"><code>curl -X POST \
-  -H "X-Devopiax-Token: <?php echo esc_html( $s['rest_token'] ? $s['rest_token'] : 'YOUR_TOKEN' ); ?>" \
-  <?php echo esc_html( Devopiax_Sync_REST::trigger_url() ); ?></code></pre>
+						<?php
+						// Built as a string (rather than raw multi-line HTML) so the two-space
+						// visual indent on the continuation lines lives inside the string
+						// literal, not as leading whitespace on a PHP source line.
+						$curl_example = sprintf(
+							"curl -X POST \\\n  -H \"X-Devopiax-Token: %s\" \\\n  %s",
+							$s['rest_token'] ? $s['rest_token'] : 'YOUR_TOKEN',
+							Devopiax_Sync_REST::trigger_url()
+						);
+						?>
+						<pre class="devopiax-code-block"><code><?php echo esc_html( $curl_example ); ?></code></pre>
 					</td>
 				</tr>
 			</table>
@@ -629,8 +636,9 @@ class Devopiax_Sync_Admin {
 	 * @return void
 	 */
 	protected function render_log_tab() {
-		$logger   = Devopiax_Sync_Logger::instance();
-		$contents = $logger->tail();
+		$logger      = Devopiax_Sync_Logger::instance();
+		$contents    = $logger->tail();
+		$log_display = '' !== trim( $contents ) ? $contents : __( 'The log is empty.', 'devopiax-update-sheet' );
 		?>
 		<div class="devopiax-log-toolbar">
 			<span class="devopiax-log-meta">
@@ -652,9 +660,7 @@ class Devopiax_Sync_Admin {
 		</div>
 
 		<textarea id="devopiax-log-viewer" class="devopiax-log" readonly rows="26" spellcheck="false"
-			aria-label="<?php esc_attr_e( 'Synchronisation log', 'devopiax-update-sheet' ); ?>"><?php
-				echo esc_textarea( '' !== trim( $contents ) ? $contents : __( 'The log is empty.', 'devopiax-update-sheet' ) );
-			?></textarea>
+			aria-label="<?php esc_attr_e( 'Synchronisation log', 'devopiax-update-sheet' ); ?>"><?php echo esc_textarea( $log_display ); ?></textarea>
 		<?php
 	}
 
@@ -757,19 +763,12 @@ class Devopiax_Sync_Admin {
 	 * Guard: capability + nonce, or die.
 	 *
 	 * @param string $action Nonce action.
-	 * @param string $method get|post.
 	 *
 	 * @return void
 	 */
-	protected function authorize( $action, $method = 'post' ) {
+	protected function authorize( $action ) {
 		if ( ! current_user_can( self::CAPABILITY ) ) {
 			wp_die( esc_html__( 'You do not have permission to perform this action.', 'devopiax-update-sheet' ), 403 );
-		}
-
-		if ( 'get' === $method ) {
-			check_admin_referer( $action );
-
-			return;
 		}
 
 		check_admin_referer( $action );
@@ -809,7 +808,7 @@ class Devopiax_Sync_Admin {
 	 * @return void
 	 */
 	public function handle_clear_log() {
-		$this->authorize( 'devopiax_sync_clear_log', 'get' );
+		$this->authorize( 'devopiax_sync_clear_log' );
 
 		$ok = Devopiax_Sync_Logger::instance()->clear();
 
@@ -822,7 +821,7 @@ class Devopiax_Sync_Admin {
 	 * @return void
 	 */
 	public function handle_release_lock() {
-		$this->authorize( 'devopiax_sync_release_lock', 'get' );
+		$this->authorize( 'devopiax_sync_release_lock' );
 
 		Devopiax_Sync_Engine::instance()->release_lock();
 		Devopiax_Sync_Logger::instance()->info( 'Lock manually released from the admin screen.' );
@@ -836,7 +835,7 @@ class Devopiax_Sync_Admin {
 	 * @return void
 	 */
 	public function handle_regenerate_token() {
-		$this->authorize( 'devopiax_sync_regenerate_token', 'get' );
+		$this->authorize( 'devopiax_sync_regenerate_token' );
 
 		Devopiax_Sync_Settings::save( array( 'rest_token' => Devopiax_Sync_Settings::generate_token() ) );
 		Devopiax_Sync_Logger::instance()->info( 'REST token regenerated.' );

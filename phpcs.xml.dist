@@ -25,13 +25,29 @@
 
 	<rule ref="WordPress.WP.I18n">
 		<properties>
-			<property name="text_domain" type="array" value="devopiax-update-sheet"/>
+			<property name="text_domain" type="array">
+				<element value="devopiax-update-sheet"/>
+			</property>
 		</properties>
 	</rule>
 
 	<rule ref="WordPress.NamingConventions.PrefixAllGlobals">
 		<properties>
-			<property name="prefixes" type="array" value="devopiax_sync,Devopiax_Sync,DEVOPIAX_SYNC"/>
+			<property name="prefixes" type="array">
+				<element value="devopiax_sync"/>
+				<element value="Devopiax_Sync"/>
+				<element value="DEVOPIAX_SYNC"/>
+			</property>
+		</properties>
+	</rule>
+
+	<rule ref="WordPress.WP.Capabilities">
+		<properties>
+			<!-- manage_woocommerce is registered by WooCommerce itself, which this
+			     plugin requires, so it is not a typo or an undeclared custom cap. -->
+			<property name="custom_capabilities" type="array">
+				<element value="manage_woocommerce"/>
+			</property>
 		</properties>
 	</rule>
 </ruleset>
