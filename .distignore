@@ -1,6 +1,7 @@
 # Files excluded from the distributable plugin ZIP.
 .git
 .github
+.wordpress-org
 .gitignore
 .distignore
 .editorconfig
