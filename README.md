@@ -287,3 +287,7 @@ Pull requests are welcome — see [CONTRIBUTING.md](CONTRIBUTING.md) for coding 
 ## 📜 License
 
 Distributed under the **GPL v2 or later** license. See [LICENSE](LICENSE) for the full text.
+
+### Trademarks
+
+WooCommerce® and its associated designs are trademarks of Automattic Inc. This plugin is developed independently by Devopiax. It is not affiliated with, endorsed by, or sponsored by Automattic Inc. or WooCommerce.

@@ -55,6 +55,10 @@ No customer or order data is read, no cookies are set, nothing runs on the front
 
 To remove all data, tick **Settings → Uninstall → Delete all settings and logs when the plugin is deleted** before deleting the plugin.
 
+= Trademarks =
+
+WooCommerce® and its associated designs are trademarks of Automattic Inc. This plugin is developed independently by Devopiax. It is not affiliated with, endorsed by, or sponsored by Automattic Inc. or WooCommerce.
+
 == Installation ==
 
 1. Upload the plugin folder to `/wp-content/plugins/`, or install the ZIP via Plugins → Add New → Upload.
