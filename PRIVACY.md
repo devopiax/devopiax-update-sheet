@@ -1,6 +1,6 @@
 # Privacy & External Services
 
-*Last updated: 22 December 2026. This document describes version 1.2.0.*
+*Last updated: 30 December 2026. This document describes version 1.2.1.*
 
 This plugin is designed to hold as little personal data as possible. This page states plainly what it does, so that site owners can complete their own privacy documentation without reading the source.
 
@@ -15,7 +15,7 @@ This plugin is designed to hold as little personal data as possible. This page s
 | Which service | The URL you enter in **Settings → Source → CSV URL**, or one passed to `--feed` / the REST `url` parameter |
 | Who operates it | You, or whoever supplies your feed. It is not operated by Devopiax. |
 | When the request happens | On a scheduled cron run, a manual admin run, a WP-CLI run, or a REST webhook trigger |
-| What is sent | A `GET` request containing only a `User-Agent` header of the form `DevopiaxSync/1.2.0; https://your-site.com/`, and an `Accept` header. **No product data, customer data, or site data is transmitted.** |
+| What is sent | A `GET` request containing only a `User-Agent` header of the form `DevopiaxSync/1.2.1; https://your-site.com/`, and an `Accept` header. **No product data, customer data, or site data is transmitted.** |
 | What is received | The CSV body, written to a temporary file, parsed, and deleted at the end of the run |
 
 Because the site URL appears in the `User-Agent`, the operator of the feed can see which sites are pulling it. If that matters to you, override it with the `devopiax_sync_request_args` filter.
@@ -39,7 +39,7 @@ None of this contains personal data.
 
 ### In the log file
 
-The log lives at `wp-content/uploads/devopiax-sync/devopiax-sync.log` and records run summaries, updated product IDs and SKUs, and errors. It truncates itself at 5 MB.
+The log lives in `wp-content/uploads/devopiax-sync/`, in a file whose name contains a key unique to your site, and records run summaries, updated product IDs and SKUs, and errors. It truncates itself at 5 MB.
 
 **One entry deserves specific mention.** When the REST webhook is called, the plugin records that a request arrived and whether authentication succeeded. Because an IP address is personal data under the GDPR, **the raw IP is never written.** It is passed through `hash_hmac()` with your site's own salt and truncated, producing an entry like:
 
@@ -78,7 +78,7 @@ The plugin does not store personal data about your customers, so it does not reg
 
 Deactivating the plugin clears its scheduled events but leaves settings and logs intact, so you don't lose your configuration.
 
-To remove everything, tick **Settings → Uninstall → Delete all settings and logs when the plugin is deleted** *before* deleting the plugin. On deletion, the options, scheduled events, and the entire log directory are removed. On multisite, this runs for every site in the network.
+To remove everything, tick **Settings → Uninstall → Delete all settings and logs when the plugin is deleted** *before* deleting the plugin. On deletion, the options, scheduled events, and the entire log directory are removed. On multisite, this applies to every site in the network where the box is ticked.
 
 Deleting the plugin without ticking that box leaves the data in place, by design — silent data deletion is not a courtesy.
 

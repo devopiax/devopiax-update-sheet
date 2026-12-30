@@ -224,7 +224,7 @@ $stats = devopiax_sync()->sync( array( 'source' => 'my-integration' ) );
 
 ## 📝 Logging
 
-Logs are written to `wp-content/uploads/devopiax-sync/devopiax-sync.log`, protected by an `.htaccess` deny rule, with ISO-8601 timestamps and automatic truncation at 5 MB. The admin viewer streams the last 20 KB.
+Logs are written to `wp-content/uploads/devopiax-sync/`, protected by an `.htaccess` deny rule and a file name with a key unique to the site, with ISO-8601 timestamps and automatic truncation at 5 MB. The admin viewer streams the last 20 KB.
 
 Set the log level to **Debug** while calibrating a new feed — it records every skipped row and the reason. Return to **Info** afterwards; a 50,000-row feed at debug level is a lot of disk.
 
@@ -253,7 +253,7 @@ Every admin write path checks `manage_woocommerce` **and** a nonce. The REST end
 
 **This plugin contacts exactly one external service: the CSV feed URL you configure.** No analytics, no telemetry, no licence server, no update checks, no third-party fonts or scripts. The plugin's authors receive nothing about your site.
 
-The outbound request carries only a `User-Agent` of the form `DevopiaxSync/1.2.0; https://your-site.com/` and an `Accept` header. **No product data, customer data, or site data is transmitted.**
+The outbound request carries only a `User-Agent` of the form `DevopiaxSync/1.2.1; https://your-site.com/` and an `Accept` header. **No product data, customer data, or site data is transmitted.**
 
 It stores no personal data. The one place personal data could have appeared — the REST webhook audit trail — logs a salted, truncated `hash_hmac()` fingerprint instead of the raw IP address, since an IP is personal data under the GDPR:
 

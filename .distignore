@@ -9,6 +9,7 @@ CONTRIBUTING.md
 CODE_OF_CONDUCT.md
 SECURITY.md
 CHANGELOG.md
+PRIVACY.md
 composer.json
 composer.lock
 phpcs.xml.dist

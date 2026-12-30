@@ -1,7 +1,7 @@
 # Logs
 *.log
 import-log.txt
-devopiax-sync.log
+devopiax-sync*.log
 logs/
 
 # Dependencies

@@ -13,7 +13,7 @@ When creating an issue, please include:
 - WordPress and WooCommerce versions.
 - PHP version and hosting environment (shared, VPS, containerised).
 - Steps to reproduce the issue.
-- Relevant log output from `devopiax-sync.log` (set the log level to **Debug** first).
+- Relevant log output from the plugin's **Log** tab (set the log level to **Debug** first).
 - A redacted sample of the CSV row that triggers the problem, where relevant.
 
 > **Never paste your REST token, CSV URL credentials, or customer data into a public issue.** Redact them first.

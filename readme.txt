@@ -8,7 +8,7 @@ Requires PHP: 7.4
 Requires Plugins: woocommerce
 WC requires at least: 6.0
 WC tested up to: 11.4
-Stable tag: 1.2.0
+Stable tag: 1.2.1
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -36,7 +36,7 @@ Source, issue tracker and full developer documentation: https://github.com/devop
 
 This plugin connects to exactly one external service: **the CSV feed URL that you configure yourself** in Settings, or that you pass to the WP-CLI `--feed` flag or the REST `url` parameter. It is not a service operated by the plugin author — you choose it.
 
-* **What is sent:** an HTTP GET request containing only a User-Agent header of the form `DevopiaxSync/1.2.0; https://your-site.com/` and an Accept header. No product data, customer data, or site data is transmitted.
+* **What is sent:** an HTTP GET request containing only a User-Agent header of the form `DevopiaxSync/1.2.1; https://your-site.com/` and an Accept header. No product data, customer data, or site data is transmitted.
 * **What is received:** the CSV body, which is written to a temporary file, parsed, and deleted at the end of the run.
 * **When:** on a scheduled cron run, a manual run from the admin screen, a WP-CLI run, or a REST webhook trigger.
 * **Terms and privacy policy:** these are determined by whoever operates the feed you point the plugin at. If that is your own supplier or your own server, their terms apply.
@@ -101,6 +101,12 @@ Downloads are capped at 100 MB by default to protect the server from a misconfig
 
 == Changelog ==
 
+= 1.2.1 =
+* Fixed: the log could be written to the plugin folder when the uploads directory was unavailable.
+* Fixed: on multisite, deleting the plugin left the logs of all sites but the main one. Each site's own uninstall setting now applies.
+* Security: the log file name now contains a key unique to your site, so it cannot be guessed on servers that ignore .htaccess.
+* Code quality: changes to meet the WordPress.org plugin guidelines.
+
 = 1.2.0 =
 * Fixed: scheduled (WP-Cron) runs and the REST webhook crashed with "Call to undefined function wp_tempnam()". Manual and WP-CLI runs were not affected.
 * Fixed: two syncs triggered at the same moment could both run, and a sync longer than 15 minutes lost its lock.
@@ -139,6 +145,9 @@ Downloads are capped at 100 MB by default to protect the server from a misconfig
 * Initial release.
 
 == Upgrade Notice ==
+
+= 1.2.1 =
+The log file name can no longer be guessed, and multisite uninstall cleans up every site. No settings changes needed.
 
 = 1.2.0 =
 Critical fix: scheduled syncs and the REST webhook crashed in 1.1.3 and earlier. Also much faster on large feeds. Update recommended for all sites.

@@ -6,6 +6,27 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+## [1.2.1] - 2026-12-30
+
+### Fixed
+
+- The log could be written to the plugin's own folder when the uploads directory was unavailable. Nothing is written in that case now.
+- On multisite, deleting the plugin only removed the main site's log. Every site's log is now removed.
+
+### Changed
+
+- The log file name contains a key unique to the site, so it cannot be guessed on servers that ignore `.htaccess`. An existing log is moved to the new name.
+- On multisite, each site's own "Delete all settings and logs" setting now decides what is deleted there. The main site's setting used to decide for all of them.
+- The settings screen reads only the plugin's own form fields instead of the whole request.
+- The memory limit is raised through WordPress instead of `ini_set()`. The `devopiax_sync_memory_limit` filter works as before.
+- Translations are loaded by WordPress itself, without `load_plugin_textdomain()`.
+- An explicit check before `wp_cache_flush_runtime()`, which WordPress 5.8 does not have. It was never called there, but Plugin Check reports it as an error.
+- `PRIVACY.md` is no longer part of the release ZIP. readme.txt has the same information.
+
+### Added
+
+- The four screenshots that readme.txt describes, for the WordPress.org page.
+
 ## [1.2.0] - 2026-12-29
 
 ### Fixed
@@ -120,7 +141,8 @@ No functional or behavioral changes.
 - HPOS (Custom Order Tables) and Cart/Checkout Blocks compatibility declarations.
 - Opt-in data removal on uninstall, multisite aware.
 
-[Unreleased]: https://github.com/devopiax/devopiax-update-sheet/compare/v1.2.0...HEAD
+[Unreleased]: https://github.com/devopiax/devopiax-update-sheet/compare/v1.2.1...HEAD
+[1.2.1]: https://github.com/devopiax/devopiax-update-sheet/compare/v1.2.0...v1.2.1
 [1.2.0]: https://github.com/devopiax/devopiax-update-sheet/compare/v1.1.3...v1.2.0
 [1.1.3]: https://github.com/devopiax/devopiax-update-sheet/compare/v1.1.2...v1.1.3
 [1.1.2]: https://github.com/devopiax/devopiax-update-sheet/compare/v1.1.1...v1.1.2

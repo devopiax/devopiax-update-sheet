@@ -483,24 +483,18 @@ class Devopiax_Sync_Engine {
 	 * @return void
 	 */
 	protected function raise_limits() {
-		wp_raise_memory_limit( 'admin' );
+		$default_limit = static function () {
+			return '512M';
+		};
 
-		/**
-		 * Filter the memory limit a run asks for.
-		 *
-		 * Only ever raises the limit: a higher or unlimited one is left alone.
-		 *
-		 * @since 1.0.0
-		 *
-		 * @param string $limit Shorthand size. Default '512M'.
+		/*
+		 * WordPress turns this context into the filter "devopiax_sync_memory_limit"
+		 * and only ever raises the limit. The default comes first, so that code
+		 * using the filter can replace it.
 		 */
-		$limit   = apply_filters( 'devopiax_sync_memory_limit', '512M' );
-		$wanted  = wp_convert_hr_to_bytes( $limit );
-		$current = wp_convert_hr_to_bytes( ini_get( 'memory_limit' ) );
-
-		if ( $current > 0 && ( $wanted < 0 || $wanted > $current ) ) {
-			@ini_set( 'memory_limit', $limit ); // phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged, WordPress.PHP.IniSet.Risky, WordPress.PHP.IniSet.memory_limit_Disallowed
-		}
+		add_filter( 'devopiax_sync_memory_limit', $default_limit, 1 );
+		wp_raise_memory_limit( 'devopiax_sync' );
+		remove_filter( 'devopiax_sync_memory_limit', $default_limit, 1 );
 
 		wc_set_time_limit( 0 );
 
@@ -1574,7 +1568,9 @@ class Devopiax_Sync_Engine {
 
 		$wpdb->queries = array();
 
-		if ( function_exists( 'wp_cache_supports' ) && wp_cache_supports( 'flush_runtime' ) ) {
+		if ( function_exists( 'wp_cache_flush_runtime' )
+			&& function_exists( 'wp_cache_supports' )
+			&& wp_cache_supports( 'flush_runtime' ) ) {
 			wp_cache_flush_runtime();
 
 			return;

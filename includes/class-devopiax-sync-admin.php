@@ -782,10 +782,19 @@ class Devopiax_Sync_Admin {
 	public function handle_save_settings() {
 		$this->authorize( 'devopiax_sync_save_settings' );
 
-		// phpcs:ignore WordPress.Security.NonceVerification.Missing -- verified above.
-		$raw = wp_unslash( $_POST );
+		$raw = array();
 
-		// Unchecked checkboxes are absent from $_POST; force them to 'no'.
+		// Read the plugin's own fields only, never the whole request.
+		foreach ( array_keys( Devopiax_Sync_Settings::defaults() ) as $key ) {
+			// phpcs:disable WordPress.Security.NonceVerification.Missing -- verified above.
+			if ( isset( $_POST[ $key ] ) && is_string( $_POST[ $key ] ) ) {
+				// Each field has its own rules: a generic sanitiser would break URLs with encoded characters and a tab delimiter.
+				$raw[ $key ] = wp_unslash( $_POST[ $key ] ); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- sanitised per field in Devopiax_Sync_Settings::sanitize().
+			}
+			// phpcs:enable
+		}
+
+		// Unchecked checkboxes are absent from the request; force them to 'no'.
 		foreach ( array( 'update_name', 'update_description', 'update_prices', 'update_stock', 'update_status', 'bump_timestamps', 'skip_unchanged', 'delete_data_on_uninstall' ) as $toggle ) {
 			$raw[ $toggle ] = isset( $raw[ $toggle ] ) ? '1' : '0';
 		}
