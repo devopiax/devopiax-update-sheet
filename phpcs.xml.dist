@@ -13,12 +13,26 @@
 	<arg value="sp"/>
 	<arg name="parallel" value="8"/>
 
-	<config name="minimum_wp_version" value="5.8"/>
-	<config name="testVersion" value="7.4-"/>
+	<config name="minimum_wp_version" value="7.1"/>
+	<config name="testVersion" value="8.3-"/>
 
 	<rule ref="WordPress">
 		<!-- The plugin ships a single explicit loader rather than an autoloader. -->
 		<exclude name="WordPress.Files.FileName.InvalidClassFileName"/>
+	</rule>
+
+	<!-- The test suite runs from the command line against a throwaway site. -->
+	<rule ref="WordPress.DB.DirectDatabaseQuery">
+		<exclude-pattern>/tests/*</exclude-pattern>
+	</rule>
+	<rule ref="WordPress.WP.AlternativeFunctions">
+		<exclude-pattern>/tests/*</exclude-pattern>
+	</rule>
+	<rule ref="WordPress.PHP.DiscouragedPHPFunctions">
+		<exclude-pattern>/tests/*</exclude-pattern>
+	</rule>
+	<rule ref="WordPress.Security.ValidatedSanitizedInput">
+		<exclude-pattern>/tests/*</exclude-pattern>
 	</rule>
 
 	<rule ref="PHPCompatibilityWP"/>

@@ -4,9 +4,9 @@
 
 **Enterprise-Grade Automated CSV Product Inventory Synchronizer for WooCommerce**
 
-[![WordPress](https://img.shields.io/badge/WordPress-5.8%2B-blue.svg)](https://wordpress.org)
-[![WooCommerce](https://img.shields.io/badge/WooCommerce-6.0%2B-purple.svg)](https://woocommerce.com)
-[![PHP](https://img.shields.io/badge/PHP-7.4%20%7C%208.0%20%7C%208.1%20%7C%208.2%20%7C%208.3-777BB4.svg)](https://php.net)
+[![WordPress](https://img.shields.io/badge/WordPress-7.1%2B-blue.svg)](https://wordpress.org)
+[![WooCommerce](https://img.shields.io/badge/WooCommerce-11.3%2B-purple.svg)](https://woocommerce.com)
+[![PHP](https://img.shields.io/badge/PHP-8.3%20%7C%208.4%20%7C%208.5-777BB4.svg)](https://php.net)
 [![License: GPL v2](https://img.shields.io/badge/License-GPL%20v2-green.svg)](https://www.gnu.org/licenses/gpl-2.0.html)
 
 *A lightweight, robust, update-only inventory synchronization engine built for scaling e-commerce platforms.*
@@ -48,7 +48,7 @@ git clone https://github.com/devopiax/devopiax-update-sheet.git
 wp plugin activate devopiax-update-sheet
 ```
 
-**Requirements:** WordPress 5.8+, WooCommerce 6.0+ (HPOS compatible), PHP 7.4+.
+**Requirements:** WordPress 7.1+, WooCommerce 11.3+ (HPOS compatible), PHP 8.3+.
 
 ---
 
@@ -224,7 +224,7 @@ $stats = devopiax_sync()->sync( array( 'source' => 'my-integration' ) );
 
 ## 📝 Logging
 
-Logs are written to `wp-content/uploads/devopiax-sync/devopiax-sync.log`, protected by an `.htaccess` deny rule, with ISO-8601 timestamps and automatic truncation at 5 MB. The admin viewer streams the last 20 KB.
+Logs are written to `wp-content/uploads/devopiax-sync/`, protected by an `.htaccess` deny rule and a file name with a key unique to the site, with ISO-8601 timestamps and automatic truncation at 5 MB. The admin viewer streams the last 20 KB.
 
 Set the log level to **Debug** while calibrating a new feed — it records every skipped row and the reason. Return to **Info** afterwards; a 50,000-row feed at debug level is a lot of disk.
 
@@ -253,7 +253,7 @@ Every admin write path checks `manage_woocommerce` **and** a nonce. The REST end
 
 **This plugin contacts exactly one external service: the CSV feed URL you configure.** No analytics, no telemetry, no licence server, no update checks, no third-party fonts or scripts. The plugin's authors receive nothing about your site.
 
-The outbound request carries only a `User-Agent` of the form `DevopiaxSync/1.2.0; https://your-site.com/` and an `Accept` header. **No product data, customer data, or site data is transmitted.**
+The outbound request carries only a `User-Agent` of the form `DevopiaxSync/1.2.1; https://your-site.com/` and an `Accept` header. **No product data, customer data, or site data is transmitted.**
 
 It stores no personal data. The one place personal data could have appeared — the REST webhook audit trail — logs a salted, truncated `hash_hmac()` fingerprint instead of the raw IP address, since an IP is personal data under the GDPR:
 

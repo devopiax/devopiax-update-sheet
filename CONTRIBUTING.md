@@ -13,7 +13,7 @@ When creating an issue, please include:
 - WordPress and WooCommerce versions.
 - PHP version and hosting environment (shared, VPS, containerised).
 - Steps to reproduce the issue.
-- Relevant log output from `devopiax-sync.log` (set the log level to **Debug** first).
+- Relevant log output from the plugin's **Log** tab (set the log level to **Debug** first).
 - A redacted sample of the CSV row that triggers the problem, where relevant.
 
 > **Never paste your REST token, CSV URL credentials, or customer data into a public issue.** Redact them first.
@@ -46,6 +46,17 @@ composer run lint         # PHP syntax check across all files
 composer run phpcs        # coding standards
 composer run phpcbf       # auto-fix what can be fixed
 ```
+
+### Running the sync tests
+
+The tests run the plugin on a real, throwaway WordPress and WooCommerce store. You need PHP 8.3+, Composer, `curl`, `unzip`, a MySQL or MariaDB server, and ports 8080 and 8888 free.
+
+```bash
+DB_USER=root DB_PASS=secret tests/bin/install-site.sh   # drops and creates the database devopiax_sync_tests
+composer run test
+```
+
+The script takes other versions as arguments, for example `tests/bin/install-site.sh 7.1 11.3.2`. The suite deletes every product, so it only runs on a site this script created.
 
 CI runs the same checks on every pull request, so running them locally first saves a round trip.
 

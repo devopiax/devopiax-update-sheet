@@ -118,8 +118,6 @@ final class Devopiax_Sync {
 			$this->widget = Devopiax_Sync_Dashboard_Widget::instance();
 		}
 
-		add_action( 'init', array( $this, 'load_textdomain' ) );
-
 		/**
 		 * Fires once every module has been instantiated.
 		 *
@@ -130,19 +128,6 @@ final class Devopiax_Sync {
 		 * @param Devopiax_Sync $plugin The plugin container.
 		 */
 		do_action( 'devopiax_sync_loaded', $this );
-	}
-
-	/**
-	 * Load translations.
-	 *
-	 * @return void
-	 */
-	public function load_textdomain() {
-		load_plugin_textdomain(
-			'devopiax-update-sheet',
-			false,
-			dirname( DEVOPIAX_SYNC_BASENAME ) . '/languages'
-		);
 	}
 
 	/**

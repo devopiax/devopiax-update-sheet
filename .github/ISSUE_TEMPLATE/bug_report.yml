@@ -63,7 +63,7 @@ body:
     id: logs
     attributes:
       label: Log output
-      description: Set the log level to Debug, reproduce, then paste the relevant portion of `devopiax-sync.log`.
+      description: Set the log level to Debug, reproduce, then paste the relevant portion of the log from the plugin's Log tab.
       render: shell
 
   - type: textarea

@@ -2,8 +2,9 @@
 /**
  * File logger with ISO-8601 timestamps and size-based rotation.
  *
- * Writes to wp-content/uploads/devopiax-sync/devopiax-sync.log by default and
- * protects the directory with .htaccess + an index.html stub. The handle is
+ * Writes to wp-content/uploads/devopiax-sync/ by default. The directory is
+ * protected with .htaccess + an index.html stub, and the file name contains a
+ * site-specific key for servers that ignore .htaccess. The handle is
  * kept open for the lifetime of the request so a 50k-row sync performs one
  * fopen(), not 50k.
  *
@@ -28,9 +29,9 @@ class Devopiax_Sync_Logger {
 	const TAIL_BYTES = 20480;
 
 	/**
-	 * Log file name.
+	 * Log file name before 1.2.1, when it was the same on every site.
 	 */
-	const FILENAME = 'devopiax-sync.log';
+	const LEGACY_FILENAME = 'devopiax-sync.log';
 
 	/**
 	 * Singleton instance.
@@ -54,7 +55,7 @@ class Devopiax_Sync_Logger {
 	protected $written = 0;
 
 	/**
-	 * Absolute path to the log file.
+	 * Absolute path to the log file, or '' when there is nowhere to write it.
 	 *
 	 * @var string
 	 */
@@ -101,10 +102,10 @@ class Devopiax_Sync_Logger {
 	/**
 	 * Resolve the absolute log path.
 	 *
-	 * Prefers the uploads directory (writable, survives plugin updates) and
-	 * falls back to the plugin folder if uploads is unavailable.
+	 * Without a usable uploads directory nothing is written: the plugin's own
+	 * folder is no alternative, because every update replaces it.
 	 *
-	 * @return string
+	 * @return string Empty when there is nowhere to write.
 	 */
 	protected function resolve_path() {
 		$uploads = wp_upload_dir( null, false );
@@ -113,7 +114,7 @@ class Devopiax_Sync_Logger {
 		if ( ! empty( $uploads['basedir'] ) && empty( $uploads['error'] ) ) {
 			$dir = trailingslashit( $uploads['basedir'] ) . 'devopiax-sync';
 		} else {
-			$dir = untrailingslashit( DEVOPIAX_SYNC_PATH ) . '/logs';
+			$dir = '';
 		}
 
 		/**
@@ -121,11 +122,19 @@ class Devopiax_Sync_Logger {
 		 *
 		 * @since 1.0.0
 		 *
-		 * @param string $dir Absolute directory path, no trailing slash.
+		 * @param string $dir Absolute directory path, no trailing slash. Empty when
+		 *                    the uploads directory is unavailable.
 		 */
-		$dir = apply_filters( 'devopiax_sync_log_dir', $dir );
+		$dir = (string) apply_filters( 'devopiax_sync_log_dir', $dir );
 
-		return trailingslashit( $dir ) . self::FILENAME;
+		if ( '' === $dir ) {
+			return '';
+		}
+
+		// Not every web server honours .htaccess, so the name must not be guessable.
+		$key = substr( hash_hmac( 'sha256', 'devopiax-sync-log', wp_salt( 'auth' ) ), 0, 20 );
+
+		return trailingslashit( $dir ) . 'devopiax-sync-' . $key . '.log';
 	}
 
 	/**
@@ -143,6 +152,10 @@ class Devopiax_Sync_Logger {
 	 * @return bool True when the directory exists and is writable.
 	 */
 	public function prepare_directory() {
+		if ( '' === $this->path ) {
+			return false;
+		}
+
 		$dir = dirname( $this->path );
 
 		if ( ! file_exists( $dir ) && ! wp_mkdir_p( $dir ) ) {
@@ -162,7 +175,30 @@ class Devopiax_Sync_Logger {
 			@file_put_contents( $index, '' ); // phpcs:ignore
 		}
 
+		$this->move_legacy_file( $dir );
+
 		return wp_is_writable( $dir );
+	}
+
+	/**
+	 * Move the log of an earlier version to its new name.
+	 *
+	 * @param string $dir Absolute path of the log directory.
+	 *
+	 * @return void
+	 */
+	protected function move_legacy_file( $dir ) {
+		$legacy = trailingslashit( $dir ) . self::LEGACY_FILENAME;
+
+		if ( ! file_exists( $legacy ) ) {
+			return;
+		}
+
+		if ( file_exists( $this->path ) ) {
+			wp_delete_file( $legacy );
+		} else {
+			@rename( $legacy, $this->path ); // phpcs:ignore
+		}
 	}
 
 	/**
