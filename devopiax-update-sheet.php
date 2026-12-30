@@ -10,10 +10,10 @@
  * Domain Path:       /languages
  * License:           GPL-2.0+
  * License URI:       https://www.gnu.org/licenses/gpl-2.0.html
- * Requires at least: 5.8
- * Requires PHP:      7.4
+ * Requires at least: 7.1
+ * Requires PHP:      8.3
  * Requires Plugins:  woocommerce
- * WC requires at least: 6.0
+ * WC requires at least: 11.3
  * WC tested up to:   11.4
  *
  * @package Devopiax_Sync

@@ -15,12 +15,12 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Changed
 
+- **Requires PHP 8.3, WordPress 7.1 and WooCommerce 11.3 or newer.** PHP versions before 8.3 no longer get security fixes, or stop getting them at the end of 2026. WordPress does not install or activate the plugin on an older PHP or WordPress version.
 - The log file name contains a key unique to the site, so it cannot be guessed on servers that ignore `.htaccess`. An existing log is moved to the new name.
 - On multisite, each site's own "Delete all settings and logs" setting now decides what is deleted there. The main site's setting used to decide for all of them.
 - The settings screen reads only the plugin's own form fields instead of the whole request.
 - The memory limit is raised through WordPress instead of `ini_set()`. The `devopiax_sync_memory_limit` filter works as before.
 - Translations are loaded by WordPress itself, without `load_plugin_textdomain()`.
-- An explicit check before `wp_cache_flush_runtime()`, which WordPress 5.8 does not have. It was never called there, but Plugin Check reports it as an error.
 - `PRIVACY.md` is no longer part of the release ZIP. readme.txt has the same information.
 
 ### Added

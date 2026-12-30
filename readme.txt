@@ -2,11 +2,11 @@
 Contributors: devopiax
 Donate link: https://buymeacoffee.com/devopiax
 Tags: woocommerce, csv, inventory, sync, stock
-Requires at least: 5.8
+Requires at least: 7.1
 Tested up to: 7.2
-Requires PHP: 7.4
+Requires PHP: 8.3
 Requires Plugins: woocommerce
-WC requires at least: 6.0
+WC requires at least: 11.3
 WC tested up to: 11.4
 Stable tag: 1.2.1
 License: GPLv2 or later
@@ -102,6 +102,7 @@ Downloads are capped at 100 MB by default to protect the server from a misconfig
 == Changelog ==
 
 = 1.2.1 =
+* Requires PHP 8.3, WordPress 7.1 and WooCommerce 11.3 or newer. Older PHP versions no longer get security fixes.
 * Fixed: the log could be written to the plugin folder when the uploads directory was unavailable.
 * Fixed: on multisite, deleting the plugin left the logs of all sites but the main one. Each site's own uninstall setting now applies.
 * Security: the log file name now contains a key unique to your site, so it cannot be guessed on servers that ignore .htaccess.
@@ -147,7 +148,7 @@ Downloads are capped at 100 MB by default to protect the server from a misconfig
 == Upgrade Notice ==
 
 = 1.2.1 =
-The log file name can no longer be guessed, and multisite uninstall cleans up every site. No settings changes needed.
+The log file name can no longer be guessed, and multisite uninstall cleans up every site. Now needs PHP 8.3, WordPress 7.1 and WooCommerce 11.3.
 
 = 1.2.0 =
 Critical fix: scheduled syncs and the REST webhook crashed in 1.1.3 and earlier. Also much faster on large feeds. Update recommended for all sites.

@@ -13,8 +13,8 @@
 	<arg value="sp"/>
 	<arg name="parallel" value="8"/>
 
-	<config name="minimum_wp_version" value="5.8"/>
-	<config name="testVersion" value="7.4-"/>
+	<config name="minimum_wp_version" value="7.1"/>
+	<config name="testVersion" value="8.3-"/>
 
 	<rule ref="WordPress">
 		<!-- The plugin ships a single explicit loader rather than an autoloader. -->

@@ -1568,15 +1568,13 @@ class Devopiax_Sync_Engine {
 
 		$wpdb->queries = array();
 
-		if ( function_exists( 'wp_cache_flush_runtime' )
-			&& function_exists( 'wp_cache_supports' )
-			&& wp_cache_supports( 'flush_runtime' ) ) {
+		if ( wp_cache_supports( 'flush_runtime' ) ) {
 			wp_cache_flush_runtime();
 
 			return;
 		}
 
-		// WordPress before 6.1, or an older persistent cache drop-in.
+		// An older persistent cache drop-in.
 		if ( is_object( $wp_object_cache ) ) {
 			foreach ( array( 'group_ops', 'stats', 'memcache_debug', 'cache' ) as $property ) {
 				if ( property_exists( $wp_object_cache, $property ) ) {

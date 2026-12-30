@@ -17,7 +17,7 @@
 		"source": "https://github.com/devopiax/devopiax-update-sheet"
 	},
 	"require": {
-		"php": ">=7.4"
+		"php": ">=8.3"
 	},
 	"require-dev": {
 		"squizlabs/php_codesniffer": "^3.9",
