@@ -50,7 +50,7 @@ jobs:
           cd build
           zip -qr "devopiax-update-sheet-$VERSION.zip" devopiax-update-sheet
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: plugin
           path: build
